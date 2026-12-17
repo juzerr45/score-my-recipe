@@ -64,7 +64,7 @@
 		// are accepted. Non-matching typed values are silently ignored (no tag
 		// added, the text stays in the input so the user can correct it).
 		restrictToSuggestions?: boolean;
-		selectionDisabled?: boolean;
+		focusValue?: string;
 		// Accessible name for the widget's text input, used when no native
 		// <label for> points to it (e.g. per-row ingredient fields whose caption
 		// lives in a shared header). Makes the input reachable by role + name.
@@ -94,7 +94,7 @@
 		selectListClasses = 'w-full',
 		allowedItems = null,
 		restrictToSuggestions = false,
-		selectionDisabled = false,
+		focusValue,
 		ariaLabel,
 		tagLayout = 'wrap'
 	}: Props = $props();
@@ -209,9 +209,6 @@
 			}
 			return true;
 		}
-		if (selectionDisabled) {
-			return false;
-		}
 		return false;
 	}
 
@@ -260,8 +257,6 @@
 		newValue = '';
 		autoCompleteIndex = -1;
 		addTag(tag);
-
-		if (selectionDisabled) return;
 	}
 
 	/**
@@ -457,7 +452,6 @@
 	 * @param item
 	 */
 	function selectSuggestion(item: TaxonomyItem) {
-		if (selectionDisabled) return;
 		if (editingIndex !== -1) {
 			// A suggestion was explicitly selected while editing: replace the
 			// edited tag with the full taxonomy item (id + label), keeping the id
@@ -495,7 +489,6 @@
 					<li>
 						<button
 							type="button"
-							disabled={selectionDisabled}
 							class="bg-base-200 text-base-content hover:bg-primary hover:text-primary-content focus:bg-primary focus:text-primary-content flex w-full items-center gap-2 rounded-md px-4 py-2 text-left transition-colors duration-150"
 							class:bg-primary={autoCompleteIndex === index}
 							class:text-primary-content={autoCompleteIndex === index}
@@ -602,6 +595,11 @@
 				aria-label={ariaLabel}
 				onkeydown={inputHandler}
 				onblur={inputBlurHandler}
+				onfocus={() => {
+					if (!newValue.trim() && focusValue?.trim()) {
+						newValue = focusValue;
+					}
+				}}
 				bind:value={newValue}
 			/>
 			{@render autocompleteDropdown()}

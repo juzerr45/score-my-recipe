@@ -31,8 +31,6 @@
 	} from '$lib/types/ingredient';
 	import { isIngredientEmpty, isIngredientNotEmpty } from '$lib/types/ingredient';
 	import { createQuantityConvert, createCompatibleUnits } from './quantityConvert.svelte';
-	import { parseRecipeText } from '$lib/api/recipe';
-	import { getLocale } from '$lib/i18n';
 
 	type Props = {
 		// The ingredient data object (bindable): name, weight, etc.
@@ -102,8 +100,6 @@
 	// component stays focused on layout and presentation.
 	const quantityState = createQuantityConvert(ingredient);
 	const unitsState = createCompatibleUnits(ingredient);
-	let nameParseTimer: ReturnType<typeof setTimeout>;
-	let nameParseRequest = 0;
 
 	// trigger onNotEmpty when isNoteEmpty becomes true
 	$effect(() => {
@@ -154,18 +150,12 @@
 	 * match never rewrites what the recipe says.
 	 */
 	function handleCodifiedIngredientChange(newTags: TaxonomyItem[]) {
-		nameParseRequest++;
-
 		const selected = newTags[0] ?? null;
 
 		const tag: CodifiedIngredient | null =
 			selected && selected.id !== null ? { ...selected, id: selected.id } : null;
 
 		ingredient.codifiedIngredient = tag;
-
-		if (tag && !ingredient.name.trim()) {
-			ingredient.name = tag.label;
-		}
 
 		if (tag) {
 			const suggestion = tag as IngredientSuggestion;
@@ -175,43 +165,6 @@
 			ingredient.isFreshPlant = false;
 			ingredient.isInSeason = false;
 		}
-	}
-	function handleIngredientNameInput() {
-		clearTimeout(nameParseTimer);
-
-		const name = ingredient.name.trim();
-		const requestId = ++nameParseRequest;
-
-		if (!name) return;
-
-		nameParseTimer = setTimeout(async () => {
-			try {
-				const result = await parseRecipeText(name, getLocale().split('-')[0]);
-
-				if (requestId !== nameParseRequest || ingredient.name.trim() !== name) {
-					return;
-				}
-
-				if (ingredient.codifiedIngredient) return;
-
-				const parsed = result.ingredients.length === 1 ? result.ingredients[0] : null;
-
-				const match = parsed?.codifiedIngredient;
-
-				if (parsed && match?.id) {
-					ingredient.codifiedIngredient = {
-						id: match.id,
-						label: match.label,
-						isInTaxonomy: true
-					};
-
-					ingredient.isFreshPlant = parsed.isFreshPlant ?? false;
-					ingredient.isInSeason = parsed.isInSeason ?? false;
-				}
-			} catch (error) {
-				console.error('Ingredient matching failed:', error);
-			}
-		}, 500);
 	}
 </script>
 
@@ -258,7 +211,6 @@
 			class="input input-bordered w-full"
 			placeholder={$_('recipe.ingredient_name_placeholder', { default: 'e.g. Tomato' })}
 			bind:value={ingredient.name}
-			oninput={handleIngredientNameInput}
 		/>
 	</div>
 
@@ -328,6 +280,7 @@
 			single={true}
 			invalid={isMissing}
 			restrictToSuggestions={true}
+			focusValue={ingredient.name}
 			selectListClasses="min-w-64"
 		>
 			{#snippet suggestionIcon(item)}
