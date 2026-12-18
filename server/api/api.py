@@ -257,6 +257,7 @@ async def green_score(request: types.GreenScoreRequest) -> types.GreenScoreRespo
     result = await score.compute_green_score(
         request.ingredients,
         accounted_weights=request.accounted_weights,
+        max_unscored_weight_ratio=request.max_unscored_weight_ratio,
         country=request.country,
     )
     response = types.GreenScoreResponse(

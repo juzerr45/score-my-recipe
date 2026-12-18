@@ -155,6 +155,13 @@
 				</div>
 			</details>
 		{/if}
+	{:else if notes.some((note) => note.message)}
+		<!-- No score, but the backend explains why (e.g. too much unscored weight) -->
+		{#each notes as note, index (index)}
+			{#if note.message}
+				<p class="text-base-content/70 mt-2 text-sm">{note.message}</p>
+			{/if}
+		{/each}
 	{:else}
 		<p class="text-base-content/70 mt-2 text-sm">
 			{$_('recipe.no_score', {

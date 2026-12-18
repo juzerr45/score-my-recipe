@@ -787,7 +787,8 @@ export interface components {
 		 *           "name": "apple",
 		 *           "weight": 150
 		 *         }
-		 *       ]
+		 *       ],
+		 *       "maxUnscoredWeightRatio": 0.1
 		 *     }
 		 */
 		GreenScoreRequest: {
@@ -814,6 +815,12 @@ export interface components {
 			 * @default scorable
 			 */
 			accountedWeights: components['schemas']['AccountedWeights'];
+			/**
+			 * Maxunscoredweightratio
+			 * @description Maximum share (0 to 1) of the recipe weight that may be non-scorable. Above it, the Green-Score is unknown. 1 disables the check.
+			 * @default 0.1
+			 */
+			maxUnscoredWeightRatio: number;
 		};
 		/**
 		 * GreenScoreResponse
@@ -886,10 +893,11 @@ export interface components {
 			missingIngredientIds: string[];
 			/**
 			 * Notes
-			 * @description Notes about the recipe-level score computation, null when no ingredients have a score. Known ``id`` values:
+			 * @description Notes about the recipe-level score computation, null when there is no score (except the unscored-weight note below). Known ``id`` values:
 			 *
 			 *     - ``notes.seasonality.no_fresh_produce``: the recipe has no fresh produce, so there is no seasonality bonus/malus (no ``params``).
 			 *     - ``notes.seasonality.all_in_season``: all fresh produce is in season, maximum seasonality bonus (no ``params``).
+			 *     - ``notes.unscored_weight_above_threshold``: too much of the recipe weight could not be scored, so the Green-Score is unknown (``percent``: unscored share of the weight).
 			 */
 			notes?: components['schemas']['Note'][] | null;
 			/**

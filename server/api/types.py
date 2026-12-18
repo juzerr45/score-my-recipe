@@ -1072,6 +1072,7 @@ class GreenScoreRequest(RecipeScoreRequest):
                 {
                     "country": "FR",
                     "accountedWeights": "scorable",
+                    "maxUnscoredWeightRatio": 0.1,
                     "ingredients": [
                         {
                             "id": "i1",
@@ -1099,6 +1100,19 @@ class GreenScoreRequest(RecipeScoreRequest):
             description=score_types.AccountedWeights.__doc__,
         ),
     ] = score_types.AccountedWeights.ONLY_SCORABLE
+
+    max_unscored_weight_ratio: Annotated[
+        float,
+        Field(
+            ge=0,
+            le=1,
+            description=(
+                "Maximum share (0 to 1) of the recipe weight that may be "
+                "non-scorable. Above it, the Green-Score is unknown. "
+                "1 disables the check."
+            ),
+        ),
+    ] = 0.1
 
 
 class ValidationErrorItem(CamelModel):
@@ -1326,11 +1340,15 @@ class GreenScoreResponse(CamelModel):
         Optional[list[Note]],
         Field(
             description="Notes about the recipe-level score computation, "
-            "null when no ingredients have a score. Known ``id`` values:\n\n"
+            "null when there is no score (except the unscored-weight note below). "
+            "Known ``id`` values:\n\n"
             "- ``notes.seasonality.no_fresh_produce``: the recipe has no fresh produce, "
             "so there is no seasonality bonus/malus (no ``params``).\n"
             "- ``notes.seasonality.all_in_season``: all fresh produce is in season, "
-            "maximum seasonality bonus (no ``params``)."
+            "maximum seasonality bonus (no ``params``).\n"
+            "- ``notes.unscored_weight_above_threshold``: too much of the recipe weight "
+            "could not be scored, so the Green-Score is unknown "
+            "(``percent``: unscored share of the weight)."
         ),
     ] = None
     ingredients_notes: Annotated[

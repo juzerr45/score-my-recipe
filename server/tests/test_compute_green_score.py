@@ -1,10 +1,12 @@
 """Tests for ``score.compute_green_score`` (end-to-end green-score computation)."""
 
 import pytest
+from pydantic import ValidationError
 
 from api.score_data import DEFAULT_DISTANCE_MODIFIER
 from api import score
 from api import types
+from api.score_types import AccountedWeights
 from tests.helpers import (
     WORLD_EPI_MODIFIER,
     create_taxonomy,
@@ -88,6 +90,7 @@ async def test_missing_ingredients_reported(agribalyse_index):
                 ]
             ).ingredients,
             country="FR",
+            max_unscored_weight_ratio=1.0,
         )
     assert result.numeric_score == pytest.approx(
         76.381296 + WORLD_EPI_MODIFIER + DEFAULT_DISTANCE_MODIFIER, rel=1e-4
@@ -140,3 +143,59 @@ async def test_free_text_codified_ingredient_is_missing(agribalyse_index):
     assert result.numeric_score is None
     assert result.letter_grade is None
     assert result.missing_ingredient_ids == ["i1"]
+
+
+def _apple_water_taxonomy():
+    return create_taxonomy(
+        {
+            "en:apple": create_taxonomy_node(
+                "en:apple", properties={"agribalyse_food_code": {"en": "10001"}}
+            ),
+            "en:water": create_taxonomy_node("en:water", properties={}),
+        }
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("accounted_weights", list(AccountedWeights))
+async def test_unknown_when_unscored_weight_above_threshold(agribalyse_index, accounted_weights):
+    """50% unscored weight is above the 0.1 default: the score is unknown, with a note."""
+    with patch_ingredients_taxonomy(_apple_water_taxonomy()):
+        result = await score.compute_green_score(
+            [
+                build_ingredient_obj("i_apple", "apple", "en:apple", weight=100),
+                build_ingredient_obj("i_water", "water", "en:water", weight=100),
+            ],
+            country="FR",
+            accounted_weights=accounted_weights,
+        )
+    assert result.numeric_score is None
+    assert result.letter_grade is None
+    assert result.missing_ingredient_ids == ["i_water"]
+    assert result.notes is not None
+    assert [(n.id, n.params) for n in result.notes] == [
+        ("notes.unscored_weight_above_threshold", {"percent": 50})
+    ]
+
+
+@pytest.mark.asyncio
+async def test_scored_when_unscored_weight_equals_threshold(agribalyse_index):
+    """Exactly 10% unscored weight is not above the threshold: the score is computed."""
+    with patch_ingredients_taxonomy(_apple_water_taxonomy()):
+        result = await score.compute_green_score(
+            [
+                build_ingredient_obj("i_apple", "apple", "en:apple", weight=900),
+                build_ingredient_obj("i_water", "water", "en:water", weight=100),
+            ],
+            country="FR",
+        )
+    assert result.letter_grade is not None
+    assert result.missing_ingredient_ids == ["i_water"]
+
+
+def test_max_unscored_weight_ratio_bounds():
+    """The request ratio defaults to 0.1 and must stay within [0, 1]."""
+    assert types.GreenScoreRequest(ingredients=[]).max_unscored_weight_ratio == 0.1
+    for invalid in (-0.1, 1.1):
+        with pytest.raises(ValidationError):
+            types.GreenScoreRequest(ingredients=[], max_unscored_weight_ratio=invalid)

@@ -257,7 +257,8 @@ export async function computeGreenScore(
 	options: ComputeGreenScoreOptions = {}
 ): Promise<GreenScoreResponse> {
 	const { country, lang, signal } = options;
-	const payload: GreenScoreRequest = {
+	// maxUnscoredWeightRatio is left out so the backend default applies.
+	const payload: Omit<GreenScoreRequest, 'maxUnscoredWeightRatio'> = {
 		ingredients: ingredients.filter(isIngredientNotEmpty).map(ingredientToGreenScoreInput),
 		accountedWeights: 'scorable',
 		country: country ?? null,
