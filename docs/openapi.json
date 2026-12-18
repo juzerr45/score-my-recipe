@@ -2199,13 +2199,13 @@
           "quantityUnit": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TaxonomyItem"
+                "$ref": "#/components/schemas/UnitItem"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Unit of the quantity, as a TaxonomyItem. Resolved from the parsed unit string through the units taxonomy (a free-text entry when unresolvable, or the 'item' sentinel for countable ingredients with no unit)."
+            "description": "Unit of the quantity, as a UnitItem. Resolved from the parsed unit string through the units taxonomy (a free-text entry when unresolvable, or the 'item' sentinel for countable ingredients with no unit)."
           },
           "notes": {
             "anyOf": [
@@ -2765,6 +2765,18 @@
             ],
             "title": "Standardunit",
             "description": "Standard unit the unit converts to (e.g. 'g', 'ml', 'kJ'). Omitted when the taxonomy does not define one for this unit."
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "Short symbol of the unit (e.g. 'g', 'ml'). Omitted when the taxonomy has no real symbol for it."
           }
         },
         "type": "object",
@@ -2783,6 +2795,60 @@
               "g",
               "grams"
             ]
+          }
+        ]
+      },
+      "UnitItem": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Taxonomy identifier, null when the value is a free-text entry not resolved to a taxonomy node"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Display label in the current language"
+          },
+          "isInTaxonomy": {
+            "type": "boolean",
+            "title": "Isintaxonomy",
+            "description": "Whether the item comes from the taxonomy (true) or is custom"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "Short symbol of the unit (e.g. 'g', 'ml'), null when the taxonomy has no real symbol for it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "isInTaxonomy"
+        ],
+        "title": "UnitItem",
+        "description": "A quantity unit: a TaxonomyItem with an optional short symbol.\n\nThe symbol (e.g. \"g\", \"ml\") is used for compact display.\nIt is only set when the taxonomy gives a real symbol for the unit.",
+        "examples": [
+          {
+            "id": "xx:kg",
+            "isInTaxonomy": true,
+            "label": "kilogram",
+            "symbol": "kg"
           }
         ]
       },

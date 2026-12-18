@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { GRAM_UNIT_ID, isGramUnit, unitToApiString } from './units';
 import type { TaxonomyItem } from '$lib/types/ingredient';
-
+import { unitShortLabel } from './units';
 /** Build a TaxonomyItem unit. */
 function unit(overrides: Partial<TaxonomyItem> = {}): TaxonomyItem {
 	return { id: 'en:kg', label: 'kg', isInTaxonomy: true, ...overrides };
@@ -24,6 +24,20 @@ describe('isGramUnit', () => {
 
 	it('returns false for a null unit (cleared selection)', () => {
 		expect(isGramUnit(null)).toBe(false);
+	});
+});
+
+describe('unitShortLabel', () => {
+	it('uses the symbol when present', () => {
+		expect(unitShortLabel({ ...unit({ label: 'gramme' }), symbol: 'g' })).toBe('g');
+	});
+
+	it('falls back to the label without a symbol', () => {
+		expect(unitShortLabel(unit({ id: 'en:cup', label: 'tasse' }))).toBe('tasse');
+	});
+
+	it('falls back to the label when the symbol is null', () => {
+		expect(unitShortLabel({ ...unit({ label: 'pinch' }), symbol: null })).toBe('pinch');
 	});
 });
 

@@ -6,7 +6,7 @@ import type { TaxonomySuggestionsQuery } from '@openfoodfacts/openfoodfacts-node
 import { OpenFoodFacts } from '@openfoodfacts/openfoodfacts-nodejs';
 import { getLocale } from '$lib/i18n';
 import { offLinks } from '$lib/offLink';
-import type { TaxonomyItem, IngredientSuggestion } from '$lib/types/ingredient';
+import type { TaxonomyItem, IngredientSuggestion, UnitItem } from '$lib/types/ingredient';
 import type { components } from '../../api-schema';
 import { env } from '$env/dynamic/public';
 
@@ -40,7 +40,7 @@ export async function getMatchingTags(
 	// temporary simulation
 	// Dispatch map of loaders so only the requested taxonomy is fetched,
 	// instead of firing all four requests on every call.
-	const taxonomyLoaders: Record<string, () => Promise<TaxonomyItem[]>> = {
+	const taxonomyLoaders: Record<string, () => Promise<UnitItem[] | TaxonomyItem[]>> = {
 		ingredients: () => getIngredientsTaxonomy(),
 		labels: () => getLabelsTaxonomy(),
 		countries: () => getCountriesTaxonomy(),
@@ -361,7 +361,7 @@ export const ITEM_UNIT_ID = 'item';
  * The units list is small and changes rarely, so it is fetched once per
  * language and reused across all ingredient lines.
  */
-const unitsCache: Record<string, TaxonomyItem[]> = {};
+const unitsCache: Record<string, UnitItem[]> = {};
 
 /**
  * Fetch the list of units (mass and volume) from the backend, with synonyms
@@ -392,7 +392,8 @@ export async function getUnitsTaxonomy(): Promise<TaxonomyItem[]> {
 		id: unit.id,
 		label: unit.label,
 		isInTaxonomy: true,
-		synonyms: unit.synonyms ?? []
+		synonyms: unit.synonyms ?? [],
+		symbol: unit.symbol ?? undefined
 	}));
 	unitsCache[lang] = units;
 	return units;
@@ -419,7 +420,7 @@ export async function getCompatibleUnits(
 	lang: string,
 	ingredientId?: string | null,
 	signal?: AbortSignal
-): Promise<TaxonomyItem[]> {
+): Promise<UnitItem[]> {
 	const params = new URLSearchParams({
 		lang,
 		include_synonyms: 'true'
@@ -438,6 +439,7 @@ export async function getCompatibleUnits(
 		id: unit.id,
 		label: unit.label,
 		isInTaxonomy: true,
-		synonyms: unit.synonyms ?? []
+		synonyms: unit.synonyms ?? [],
+		symbol: unit.symbol ?? undefined
 	}));
 }

@@ -237,6 +237,14 @@ describe('getCompatibleUnits', () => {
 			'Failed to fetch compatible units: Internal Server Error'
 		);
 	});
+
+	it('keeps the unit symbol', async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			jsonResponse({ units: [{ id: 'xx:g', label: 'gramme', symbol: 'g' }] }) as Response
+		);
+		const result = await getCompatibleUnits('fr');
+		expect(result[0].symbol).toBe('g');
+	});
 });
 
 describe('getUnitsTaxonomy', () => {

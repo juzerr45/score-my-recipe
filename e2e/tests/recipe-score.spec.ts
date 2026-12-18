@@ -231,11 +231,11 @@ test.describe('Recipe green-score integration', () => {
 
 		// 9b. The read-only summary table lists every non-empty ingredient
 		//     with its name and weight (quantity as entered, unit label
-		//     included; the gram unit is localized as "gramme" in French).
+		//     included; units show their symbol, e.g. "g").
 		//     The ingredient cell also carries the taxonomy match on a second line,
 		//     so match on the recipe's own wording as a substring.
 		await expect(summaryTable.getByRole('cell', { name: /pâte brisée/ }).first()).toBeVisible();
-		await expect(summaryTable.getByRole('cell', { name: '50 gramme', exact: true })).toBeVisible();
+		await expect(summaryTable.getByRole('cell', { name: '50 g', exact: true })).toBeVisible();
 
 		// 11. Verify the metadata is still editable on the edit view and that the
 		//     tab title follows the edited value.

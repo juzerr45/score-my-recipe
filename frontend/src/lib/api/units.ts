@@ -8,8 +8,7 @@
  * These helpers contain no reactive state and no side effects, so they can
  * be imported from any module or unit-tested in isolation.
  */
-import type { TaxonomyItem } from '$lib/types/ingredient';
-
+import type { TaxonomyItem, UnitItem } from '$lib/types/ingredient';
 /**
  * Taxonomy id of the gram unit — the only unit for which grams track the
  * quantity value live (identity, not a transformation).
@@ -42,4 +41,12 @@ export function unitToApiString(unit: TaxonomyItem | null): string | null {
 	if (!unit) return null;
 	if (unit.id !== null) return unit.id;
 	return unit.label;
+}
+
+/**
+ * Short text for a unit: its symbol when the backend gives one
+ * (e.g. "g" rather than "gramme"), else its label.
+ */
+export function unitShortLabel(unit: UnitItem): string {
+	return unit.symbol || unit.label;
 }

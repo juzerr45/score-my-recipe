@@ -1202,8 +1202,8 @@ export interface components {
 			 * @description Numeric value of the quantity
 			 */
 			quantityValue?: number | null;
-			/** @description Unit of the quantity, as a TaxonomyItem. Resolved from the parsed unit string through the units taxonomy (a free-text entry when unresolvable, or the 'item' sentinel for countable ingredients with no unit). */
-			quantityUnit?: components['schemas']['TaxonomyItem'] | null;
+			/** @description Unit of the quantity, as a UnitItem. Resolved from the parsed unit string through the units taxonomy (a free-text entry when unresolvable, or the 'item' sentinel for countable ingredients with no unit). */
+			quantityUnit?: components['schemas']['UnitItem'] | null;
 			/**
 			 * Notes
 			 * @description Notes about the ingredient produced while parsing it. Known ``id`` values:
@@ -1560,6 +1560,46 @@ export interface components {
 			 * @description Standard unit the unit converts to (e.g. 'g', 'ml', 'kJ'). Omitted when the taxonomy does not define one for this unit.
 			 */
 			standardUnit?: string | null;
+			/**
+			 * Symbol
+			 * @description Short symbol of the unit (e.g. 'g', 'ml'). Omitted when the taxonomy has no real symbol for it.
+			 */
+			symbol?: string | null;
+		};
+		/**
+		 * UnitItem
+		 * @description A quantity unit: a TaxonomyItem with an optional short symbol.
+		 *
+		 *     The symbol (e.g. "g", "ml") is used for compact display.
+		 *     It is only set when the taxonomy gives a real symbol for the unit.
+		 * @example {
+		 *       "id": "xx:kg",
+		 *       "isInTaxonomy": true,
+		 *       "label": "kilogram",
+		 *       "symbol": "kg"
+		 *     }
+		 */
+		UnitItem: {
+			/**
+			 * Id
+			 * @description Taxonomy identifier, null when the value is a free-text entry not resolved to a taxonomy node
+			 */
+			id: string | null;
+			/**
+			 * Label
+			 * @description Display label in the current language
+			 */
+			label: string;
+			/**
+			 * Isintaxonomy
+			 * @description Whether the item comes from the taxonomy (true) or is custom
+			 */
+			isInTaxonomy: boolean;
+			/**
+			 * Symbol
+			 * @description Short symbol of the unit (e.g. 'g', 'ml'), null when the taxonomy has no real symbol for it.
+			 */
+			symbol?: string | null;
 		};
 		/**
 		 * UnitsResponse

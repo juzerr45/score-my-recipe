@@ -220,7 +220,9 @@ async def test_recipes_warmup_invokes_per_lang_views():
 
 @pytest.mark.asyncio
 async def test_units_warmup_invokes_units_views():
-    await _assert_warmup_invokes(units, ["_get_units_entries", "_unit_name_to_id"], lang="fr")
+    await _assert_warmup_invokes(
+        units, ["_get_units_entries", "_unit_name_to_id", "_unit_symbols"], lang="fr"
+    )
 
 
 @pytest.mark.asyncio

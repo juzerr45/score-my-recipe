@@ -229,6 +229,29 @@ class OFFIngredient(CamelModel):
         return str(value)
 
 
+class UnitItem(TaxonomyItem):
+    """A quantity unit: a TaxonomyItem with an optional short symbol.
+
+    The symbol (e.g. "g", "ml") is used for compact display.
+    It is only set when the taxonomy gives a real symbol for the unit.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"id": "xx:kg", "label": "kilogram", "isInTaxonomy": True, "symbol": "kg"}]
+        }
+    )
+
+    symbol: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="Short symbol of the unit (e.g. 'g', 'ml'), "
+            "null when the taxonomy has no real symbol for it.",
+        ),
+    ] = None
+
+
 class RecipeIngredient(CamelModel):
     """Ingredient model for Score My Recipe API.
 
@@ -276,9 +299,9 @@ class RecipeIngredient(CamelModel):
         Optional[float], Field(description="Numeric value of the quantity")
     ] = None
     quantity_unit: Annotated[
-        Optional[TaxonomyItem],
+        Optional[UnitItem],
         Field(
-            description="Unit of the quantity, as a TaxonomyItem. "
+            description="Unit of the quantity, as a UnitItem. "
             "Resolved from the parsed unit string through the units taxonomy "
             f"(a free-text entry when unresolvable, or the '{ITEM_UNIT}' "
             "sentinel for countable ingredients with no unit)."
@@ -755,6 +778,14 @@ class Unit(SuggestedTaxonomyItem):
             "Omitted when the taxonomy does not define one for this unit.",
         ),
     ]
+    symbol: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="Short symbol of the unit (e.g. 'g', 'ml'). "
+            "Omitted when the taxonomy has no real symbol for it.",
+        ),
+    ] = None
 
 
 class UnitsRequest(TaxonomyRequest):

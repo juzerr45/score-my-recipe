@@ -32,12 +32,12 @@
 	import MaterialSymbolsLabelOutline from '@iconify-svelte/material-symbols/label-outline';
 	import MaterialSymbolsBrightnessAlertOutline from '@iconify-svelte/material-symbols/brightness-alert-outline';
 	import type { components } from '../../api-schema';
-	import type { Ingredient, TaxonomyItem } from '$lib/types/ingredient';
+	import type { Ingredient, UnitItem } from '$lib/types/ingredient';
 	import type { IngredientsList } from '$lib/types/ingredientsList';
 	import { isIngredientNotEmpty } from '$lib/types/ingredient';
 	import { getSummaryWarnings, type SummaryWarning } from './recipeSummaryWarnings';
 	import { getLabelNoteMessages } from './summaryLabelNotes';
-
+	import { unitShortLabel } from '$lib/api/units';
 	type Props = {
 		title?: string;
 		description?: string;
@@ -66,22 +66,19 @@
 	 * The "item" sentinel has no meaningful label, so it renders as a
 	 * localized singular/plural word; every other unit renders as its label.
 	 *
-	 * Note: the backend currently returns a single localized label per unit
-	 * (the requested-language label, falling back to "xx"). Preferring the
-	 * neutral "xx" label when present (e.g. "g" rather than "gramme") needs
-	 * `v1/units` to also expose the "xx" label — a later API change.
+	 Other units render as their symbol when the backend provides one (e.g. "g" rather than "gramme"), falling back to the label.
 	 *
 	 * @param unit - The unit stored on the ingredient.
 	 * @param value - The quantity value, used to pick item vs items.
 	 * @returns The label to display after the value.
 	 */
-	function unitDisplayLabel(unit: TaxonomyItem, value: number): string {
+	function unitDisplayLabel(unit: UnitItem, value: number): string {
 		if (unit.id === ITEM_UNIT_ID) {
 			return value === 1
 				? $_('recipe.summary_table.item', { default: 'item' })
 				: $_('recipe.summary_table.items', { default: 'items' });
 		}
-		return unit.label;
+		return unitShortLabel(unit);
 	}
 
 	/** Non-empty ingredients, in editor order. */
