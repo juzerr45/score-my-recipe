@@ -151,11 +151,12 @@
 	 */
 	function handleCodifiedIngredientChange(newTags: TaxonomyItem[]) {
 		const selected = newTags[0] ?? null;
+
 		const tag: CodifiedIngredient | null =
 			selected && selected.id !== null ? { ...selected, id: selected.id } : null;
+
 		ingredient.codifiedIngredient = tag;
 
-		// Reset or Prefill seasonality from the suggestion metadata
 		if (tag) {
 			const suggestion = tag as IngredientSuggestion;
 			ingredient.isFreshPlant = suggestion.isFreshPlant ?? false;
@@ -279,6 +280,7 @@
 			single={true}
 			invalid={isMissing}
 			restrictToSuggestions={true}
+			focusValue={ingredient.name}
 			selectListClasses="min-w-64"
 		>
 			{#snippet suggestionIcon(item)}
