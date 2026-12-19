@@ -147,8 +147,8 @@
 	 * node, "not matched" is never encoded as free text.
 	 *
 	 * If the ingredient name is empty, populate it from the selected
-         * suggestion. Never overwrite a name already entered by the user.
-
+	 * suggestion. Never overwrite a name already entered by the user.
+	 */
 	function handleCodifiedIngredientChange(newTags: TaxonomyItem[]) {
 		const selected = newTags[0] ?? null;
 
