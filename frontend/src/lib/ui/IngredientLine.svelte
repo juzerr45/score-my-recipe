@@ -146,17 +146,21 @@
 	 * input), and clearing it yields `null`: a match is always a real taxonomy
 	 * node, "not matched" is never encoded as free text.
 	 *
-	 * The ingredient's own name is deliberately left untouched: editing the
-	 * match never rewrites what the recipe says.
+	 * If the ingredient name is empty, populate it from the selected
+	 * suggestion. Never overwrite a name already entered by the user.
 	 */
 	function handleCodifiedIngredientChange(newTags: TaxonomyItem[]) {
 		const selected = newTags[0] ?? null;
+
 		const tag: CodifiedIngredient | null =
 			selected && selected.id !== null ? { ...selected, id: selected.id } : null;
+
 		ingredient.codifiedIngredient = tag;
 
-		// Reset or Prefill seasonality from the suggestion metadata
 		if (tag) {
+			if (!ingredient.name.trim()) {
+				ingredient.name = tag.label;
+			}
 			const suggestion = tag as IngredientSuggestion;
 			ingredient.isFreshPlant = suggestion.isFreshPlant ?? false;
 			ingredient.isInSeason = suggestion.isInSeason ?? false;
@@ -279,6 +283,7 @@
 			single={true}
 			invalid={isMissing}
 			restrictToSuggestions={true}
+			focusValue={ingredient.name}
 			selectListClasses="min-w-64"
 		>
 			{#snippet suggestionIcon(item)}
