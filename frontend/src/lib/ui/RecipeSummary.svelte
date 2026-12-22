@@ -29,6 +29,7 @@
 	import IconMaterialSymbolsSunnyOutline from '@iconify-svelte/material-symbols/sunny-outline';
 	import IconMaterialSymbolsCloudOutline from '@iconify-svelte/material-symbols/cloud-outline';
 	import MaterialSymbolsLocationOnOutline from '@iconify-svelte/material-symbols/location-on-outline';
+	import type { RecipePackaging } from '$lib/types/recipePackaging';
 	import MaterialSymbolsLabelOutline from '@iconify-svelte/material-symbols/label-outline';
 	import MaterialSymbolsBrightnessAlertOutline from '@iconify-svelte/material-symbols/brightness-alert-outline';
 	import type { components } from '../../api-schema';
@@ -42,6 +43,7 @@
 		title?: string;
 		description?: string;
 		ingredients?: IngredientsList;
+		packaging?: RecipePackaging[];
 		missingIngredientIds?: string[];
 		ingredientsNotes?: Record<string, components['schemas']['Note'][]> | null;
 	};
@@ -50,6 +52,7 @@
 		title = '',
 		description = '',
 		ingredients = [],
+		packaging = [],
 		missingIngredientIds = [],
 		ingredientsNotes = null
 	}: Props = $props();
@@ -294,4 +297,16 @@
 			</tbody>
 		</table>
 	</div>
+	{#if packaging.length > 0}
+		<section class="mt-4">
+			<h3>Packaging</h3>
+			{#each packaging as item (item.id)}
+				<p>
+					{item.numberOfUnits} ×
+					{item.shape?.label ?? 'Unknown shape'} —
+					{item.material?.label ?? 'Unknown material'}
+				</p>
+			{/each}
+		</section>
+	{/if}
 </div>

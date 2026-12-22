@@ -16,6 +16,7 @@
 	import { _ } from '$lib/i18n';
 	import SaveRecipeDialog from '$lib/ui/SaveRecipeDialog.svelte';
 	import { savedRecipes } from '$lib/stores/savedRecipes.svelte';
+	import type { RecipePackaging } from '$lib/types/recipePackaging';
 	import { normalizeRecipeTitle } from '$lib/storage/savedRecipes';
 	import type { IngredientsList } from '$lib/types/ingredientsList';
 	import type { SavedRecipe } from '$lib/types/savedRecipe';
@@ -40,6 +41,7 @@
 		savedRecipeId?: string | null;
 		/** Title of the opened saved recipe, or null for a new draft. */
 		savedRecipeTitle?: string | null;
+		packaging?: RecipePackaging[];
 		/**
 		 * Compute and apply a fresh score for the current content.
 		 * Implemented by the page, which owns the score display state.
@@ -57,6 +59,7 @@
 		title,
 		description,
 		ingredients,
+		packaging = [],
 		country,
 		savedRecipeId = null,
 		savedRecipeTitle = null,
@@ -162,6 +165,7 @@
 					id: savedRecipeId ?? undefined,
 					title: trimmedTitle,
 					description,
+					packaging,
 					ingredients,
 					country,
 					score: scoreResult.score?.letterGrade

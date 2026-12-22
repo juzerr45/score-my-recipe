@@ -1,4 +1,5 @@
 import type { IngredientsList } from './ingredientsList';
+import type { RecipePackaging } from './recipePackaging';
 
 /**
  * A green-score result captured when a recipe is saved.
@@ -29,6 +30,7 @@ export type SavedRecipeInput = {
 	ingredients: IngredientsList;
 	/** ISO 3166-1 alpha-2 country code selected when the recipe was saved. */
 	country: string | null;
+	packaging?: RecipePackaging[];
 };
 
 /**

@@ -258,6 +258,7 @@ async def green_score(request: types.GreenScoreRequest) -> types.GreenScoreRespo
         request.ingredients,
         accounted_weights=request.accounted_weights,
         country=request.country,
+        packaging=request.packaging,
     )
     response = types.GreenScoreResponse(
         global_ef_score=result.global_ef_score,
@@ -266,6 +267,7 @@ async def green_score(request: types.GreenScoreRequest) -> types.GreenScoreRespo
         epi_modifier=result.epi_modifier,
         distances_modifier=result.distances_modifier,
         seasonality_modifier=result.seasonality_modifier,
+        packaging_modifier=result.packaging_modifier,
         numeric_score=result.numeric_score,
         letter_grade=result.letter_grade,
         missing_ingredient_ids=result.missing_ingredient_ids,

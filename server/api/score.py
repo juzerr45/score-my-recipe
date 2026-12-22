@@ -2,7 +2,7 @@
 
 import logging
 import math
-from typing import Optional
+from typing import Iterable, Optional
 
 import openfoodfacts.taxonomy as taxonomy
 from async_lru import alru_cache as async_cache
@@ -399,10 +399,111 @@ def score_to_letter(score: float) -> str:
         return "F"
 
 
+def _packaging_numeric_property(
+    nodes: Iterable[taxonomy.TaxonomyNode], prop: str
+) -> Optional[float]:
+    """Return the first numeric taxonomy property found, including zero."""
+    for node in nodes:
+        raw = off._property_value(node, prop)
+        if raw is None:
+            continue
+        try:
+            return float(raw)
+        except (ValueError, TypeError):
+            continue
+    return None
+
+
+async def compute_packaging_modifier(
+    packaging: list[types.RecipePackagingInput],
+) -> float:
+    """Compute the OFF packaging penalty using packaging taxonomies.
+
+    Returns -15 when packaging information is missing.
+    """
+    if not packaging:
+        return -15.0
+
+    materials_taxonomy = await off.get_packaging_materials_taxonomy()
+    shapes_taxonomy = await off.get_packaging_shapes_taxonomy()
+
+    packaging_score = 0.0
+
+    for component in packaging:
+        shape_id = component.shape
+        material_id = component.material
+
+        shape_node = shapes_taxonomy[shape_id] if shape_id else None
+        material_node = materials_taxonomy[material_id] if material_id else None
+
+        shape_chain = off._node_chain(shape_node) if shape_node else []
+        material_chain = off._node_chain(material_node) if material_node else []
+
+        shape_ratio = (
+            _packaging_numeric_property(shape_chain, "environmental_score_ratio:en")
+            if shape_chain
+            else None
+        )
+        if shape_ratio is None:
+            shape_ratio = 1.0
+
+        material_score = (
+            _packaging_numeric_property(material_chain, "environmental_score_score:en")
+            if material_chain
+            else None
+        )
+        if material_score is None:
+            material_score = 0.0
+
+        # Aluminium is scored differently depending on whether the shape is heavy.
+        if material_id == "en:aluminium" and shape_chain:
+            shape_weight = next(
+                (off._property_value(node, "weight:en") for node in shape_chain
+                 if off._property_value(node, "weight:en") is not None),
+                None,
+            )
+            aluminium_id = (
+                "en:heavy-aluminium" if shape_weight == "heavy"
+                else "en:light-aluminium"
+            )
+            aluminium_node = materials_taxonomy[aluminium_id]
+            if aluminium_node:
+                material_chain = off._node_chain(aluminium_node)
+                material_score = (
+                    _packaging_numeric_property(
+                        material_chain, "environmental_score_score:en"
+                    )
+                    or 0.0
+                )
+                material_id = aluminium_id
+
+        # A material/shape-specific score overrides the general material score.
+        if material_id and shape_id:
+            specific_node = materials_taxonomy[f"{material_id}.{shape_id}"]
+            if specific_node:
+                specific_score = _packaging_numeric_property(
+                    off._node_chain(specific_node),
+                    "environmental_score_score:en",
+                )
+                if specific_score is not None:
+                    material_score = specific_score
+
+        packaging_score += (100.0 - material_score) * shape_ratio
+
+    packaging_score = 100.0 - packaging_score
+    raw_modifier = packaging_score / 10.0 - 10.0
+
+    # Perl's round() rounds halves away from zero; Python's round() does not.
+    modifier = math.copysign(math.floor(abs(raw_modifier) + 0.5), raw_modifier)
+    return max(float(modifier), -15.0)
+
+
+
 async def compute_green_score(
     recipe: types.RecipeInput,
     country: Optional[str] = None,
     accounted_weights: score_types.AccountedWeights = score_types.AccountedWeights.ONLY_SCORABLE,
+    packaging: Optional[list[types.RecipePackagingInput]] = None,
 ) -> types.GreenScoreResponse:
     """Compute (for now: gather Agribalyse data for) the green-score of a recipe.
 
@@ -432,13 +533,18 @@ async def compute_green_score(
         epi_modifier = global_epi_modifier(recipe_metrics)
         distances_modifier = global_distance_modifier(recipe_metrics)
         seasonality_modifier = global_seasonality_modifier(recipe, recipe_metrics)
-        # TODO account for packaging in the green-score computation
+        packaging_modifier = (
+            await compute_packaging_modifier(packaging)
+            if packaging is not None
+            else 0.0
+        )
         numeric_score = (
             normalized_ef_score
             + labels_bonus
             + (epi_modifier or 0.0)
             + (distances_modifier or 0.0)
             + seasonality_modifier
+            + packaging_modifier
         )
         # normalize to 0-100 range
         numeric_score = min(max(numeric_score, 0.0), 100.0)
@@ -451,6 +557,7 @@ async def compute_green_score(
         epi_modifier = None
         distances_modifier = None
         seasonality_modifier = None
+        packaging_modifier = None
         numeric_score = None
         letter_grade = None
         notes = None
@@ -462,6 +569,7 @@ async def compute_green_score(
         epi_modifier=epi_modifier,
         distances_modifier=distances_modifier,
         seasonality_modifier=seasonality_modifier,
+                packaging_modifier=packaging_modifier,
         numeric_score=numeric_score,
         letter_grade=letter_grade,
         missing_ingredient_ids=missing_ingredient_ids,

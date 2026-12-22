@@ -18,6 +18,8 @@
 	import { _ } from '$lib/i18n';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
+	import RecipePackagingEditor from '$lib/ui/RecipePackagingEditor.svelte';
+	import type { RecipePackaging } from '$lib/types/recipePackaging';
 	import RecipeRowEditor from '$lib/ui/RecipeRowEditor.svelte';
 	import RecipeSummary from '$lib/ui/RecipeSummary.svelte';
 	import ScoreDisplay from '$lib/ui/ScoreDisplay.svelte';
@@ -60,6 +62,7 @@
 		}
 		return [createEmptyIngredient()];
 	}
+	let packaging = $state<RecipePackaging[]>(initialDraft.packaging ?? []);
 
 	// --- Shared state -------------------------------------------------------
 	// Recipe metadata: editable here and pre-filled from /add. It is not sent
@@ -87,7 +90,7 @@
 	 * included because it influences the distance modifier (and thus the score).
 	 */
 	let ingredientsSignature = $derived(
-		`${ingredients.map(ingredientSignature).join('|')}@${country ?? ''}`
+		`${ingredients.map(ingredientSignature).join('|')}@${country ?? ''}@${JSON.stringify(packaging)}`
 	);
 
 	/**
@@ -205,6 +208,7 @@
 				? addEmptyIngredientIfNeeded(recipe.ingredients)
 				: [createEmptyIngredient()];
 		country = recipe.country;
+		packaging = recipe.packaging ?? [];
 		greenScore = null;
 		scoreError = null;
 		lastComputedSignature = null;
@@ -221,6 +225,7 @@
 		title = '';
 		description = '';
 		ingredients = [createEmptyIngredient()];
+		packaging = [];
 		country = null;
 		greenScore = null;
 		scoreError = null;
@@ -265,7 +270,8 @@
 			const result = await computeGreenScore(ingredients, {
 				country: country ?? undefined,
 				lang: getLocaleKey(),
-				signal: requestController.signal
+				signal: requestController.signal,
+				packaging
 			});
 			greenScore = result;
 			lastComputedSignature = signature;
@@ -316,7 +322,8 @@
 			const score = await computeGreenScore(ingredients, {
 				country: country ?? undefined,
 				lang: getLocaleKey(),
-				signal
+				signal,
+				packaging
 			});
 			greenScore = score;
 			scoreError = null;
@@ -373,7 +380,8 @@
 			const result = await computeEnvironmentalScore(ingredients, {
 				country,
 				lang: getLocaleKey(),
-				signal: requestController.signal
+				signal: requestController.signal,
+				packaging
 			});
 			// Only commit when this request is still the current one: an aborted
 			// request or a superseded one must not overwrite newer state.
@@ -619,6 +627,7 @@
 					{title}
 					{description}
 					{ingredients}
+					{packaging}
 					{missingIngredientIds}
 					{ingredientsNotes}
 				/>
@@ -648,6 +657,8 @@
 			ingredientNotes={isScoreLoading ? undefined : greenScore?.ingredientsNotes}
 		/>
 
+		<RecipePackagingEditor bind:packaging />
+
 		<!-- Actions -->
 		<div class="mt-6 flex flex-wrap items-end gap-4">
 			<CountrySelect
@@ -669,6 +680,7 @@
 				{title}
 				{description}
 				{ingredients}
+				{packaging}
 				{country}
 				disabled={!ingredients.some(isIngredientNotEmpty)}
 			/>
@@ -676,6 +688,7 @@
 				{title}
 				{description}
 				{ingredients}
+				{packaging}
 				{country}
 				idSuffix="-bottom"
 				savedRecipeId={savedRecipeSession.savedRecipeId}

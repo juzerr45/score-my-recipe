@@ -936,6 +936,16 @@ RecipeInput = Annotated[
     AfterValidator(validate_unique_ingredient_ids),
 ]
 
+class RecipePackagingInput(CamelModel):
+    """One packaging component of the final recipe."""
+
+    number_of_units: int = Field(default=1, gt=0)
+    shape: Optional[str] = None
+    material: Optional[str] = None
+    recycling: Optional[str] = None
+    quantity_per_unit: Optional[str] = None
+    weight_measured: Optional[float] = Field(default=None, gt=0)
+
 
 class RecipeScoreRequest(CamelModel):
     """Base request body for the recipe score computation endpoints.
@@ -985,6 +995,11 @@ class RecipeScoreRequest(CamelModel):
     )
 
     ingredients: Annotated[RecipeInput, Field(description="The ingredients of the recipe")]
+
+    packaging: Annotated[
+        list[RecipePackagingInput],
+        Field(description="Packaging components of the final recipe"),
+    ] = Field(default_factory=list)
 
     country: Annotated[
         Optional[str],
@@ -1271,6 +1286,13 @@ class GreenScoreResponse(CamelModel):
         Optional[float],
         Field(
             description="The modifier from ingredient seasonality, null if no ingredients have a score"
+        ),
+
+    ] = None
+    packaging_modifier: Annotated[
+        Optional[float],
+        Field(
+            description="The packaging penalty applied to the Green Score"
         ),
     ] = None
     numeric_score: Annotated[

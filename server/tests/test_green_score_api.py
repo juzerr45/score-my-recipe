@@ -32,7 +32,7 @@ def test_api_accepts_camel_case_payload(agribalyse_index):
     assert response.status_code == 200
     body = response.json()
     assert body["numericScore"] is not None
-    assert body["letterGrade"] == "B"
+    assert body["letterGrade"] == "C"
     assert body["missingIngredientIds"] == []
 
 
@@ -48,6 +48,7 @@ def test_api_empty_recipe():
         "epiModifier": None,
         "distancesModifier": None,
         "seasonalityModifier": None,
+        "packagingModifier": None,
         "numericScore": None,
         "letterGrade": None,
         "missingIngredientIds": [],

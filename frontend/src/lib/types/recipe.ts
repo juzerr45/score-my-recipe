@@ -1,4 +1,5 @@
 import type { IngredientsList } from './ingredientsList';
+import type { RecipePackaging } from './recipePackaging';
 
 /**
  * Recipe content handed from the add view (`/add`) to the edit view (`/score`).
@@ -11,4 +12,5 @@ export type RecipeDraft = {
 	title: string;
 	description: string;
 	ingredients: IngredientsList;
+	packaging?: RecipePackaging[];
 };

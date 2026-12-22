@@ -10,6 +10,7 @@
  */
 import type { Ingredient } from '$lib/types/ingredient';
 import type { SavedRecipeInput } from '$lib/types/savedRecipe';
+import type { RecipePackaging } from '$lib/types/recipePackaging';
 
 /** Whether `value` is a non-null, non-array object. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -33,6 +34,30 @@ export function isStoredIngredient(value: unknown): value is Ingredient {
 		) &&
 		typeof value.isFreshPlant === 'boolean' &&
 		typeof value.isInSeason === 'boolean'
+	);
+}
+
+function isStoredPackaging(value: unknown): value is RecipePackaging {
+	if (!isRecord(value)) return false;
+
+	const isTaxonomyItem = (item: unknown) =>
+		item === null ||
+		(isRecord(item) &&
+			(typeof item.id === 'string' || item.id === null) &&
+			typeof item.label === 'string' &&
+			typeof item.isInTaxonomy === 'boolean');
+
+	return (
+		typeof value.id === 'string' &&
+		typeof value.numberOfUnits === 'number' &&
+		Number.isInteger(value.numberOfUnits) &&
+		value.numberOfUnits > 0 &&
+		isTaxonomyItem(value.shape) &&
+		isTaxonomyItem(value.material) &&
+		isTaxonomyItem(value.recycling) &&
+		(value.quantityPerUnit === null || typeof value.quantityPerUnit === 'string') &&
+		(value.weightMeasured === null ||
+			(typeof value.weightMeasured === 'number' && value.weightMeasured > 0))
 	);
 }
 
@@ -61,7 +86,13 @@ export function normalizeStoredIngredient(ingredient: Ingredient): Ingredient {
 export function parseRecipeInput(value: unknown): SavedRecipeInput | null {
 	if (!isRecord(value)) return null;
 
-	const { title, description, ingredients, country } = value;
+	const { title, description, ingredients, country, packaging } = value;
+	if (
+		packaging !== undefined &&
+		(!Array.isArray(packaging) || !packaging.every(isStoredPackaging))
+	) {
+		return null;
+	}
 	if (typeof title !== 'string') return null;
 	if (description !== undefined && typeof description !== 'string') return null;
 	if (!Array.isArray(ingredients) || !ingredients.every(isStoredIngredient)) return null;
@@ -71,6 +102,7 @@ export function parseRecipeInput(value: unknown): SavedRecipeInput | null {
 		title,
 		description: description ?? '',
 		ingredients: ingredients.map(normalizeStoredIngredient),
-		country: typeof country === 'string' ? country : null
+		country: typeof country === 'string' ? country : null,
+		packaging: packaging ?? []
 	};
 }

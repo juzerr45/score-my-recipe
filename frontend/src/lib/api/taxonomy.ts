@@ -95,9 +95,44 @@ export async function getMatchingTags(
 		limit: limit.toString(),
 		get_synonyms: '1'
 	};
-	const response = await offAPIv3.apiv3.getTaxonomySuggestions(suggestionQuery);
-	// we know the structure of the response from the API
-	return response as unknown as TaxonomySuggestionResponse;
+
+	const { data, error } = await offAPIv3.apiv3.getTaxonomySuggestions(suggestionQuery);
+
+	if (error || !data) {
+		throw error ?? new Error('Failed to fetch taxonomy suggestions');
+	}
+	const suggestions = data.suggestions ?? [];
+	if (suggestions.length === 0) {
+		return { suggestions: [], matched_synonyms: {} };
+	}
+
+	const canonicalizeUrl = new URL('/api/v3/taxonomy_canonicalize_tags', offLinks.website);
+
+	canonicalizeUrl.searchParams.set('tagtype', tagtype);
+	canonicalizeUrl.searchParams.set('local_tags_list', suggestions.join(','));
+	canonicalizeUrl.searchParams.set('lc', getLocaleKey());
+
+	const canonicalizeResponse = await fetch(canonicalizeUrl);
+
+	if (!canonicalizeResponse.ok) {
+		throw new Error('Failed to canonicalize taxonomy suggestions');
+	}
+
+	const canonicalized = (await canonicalizeResponse.json()) as {
+		canonical_tags: {
+			tag: string;
+			exists_in_taxonomy: boolean;
+		}[];
+	};
+
+	return {
+		suggestions: suggestions.map((label, index) => ({
+			id: canonicalized.canonical_tags[index]?.tag ?? null,
+			label,
+			isInTaxonomy: canonicalized.canonical_tags[index]?.exists_in_taxonomy ?? false
+		})),
+		matched_synonyms: {}
+	};
 }
 
 /**

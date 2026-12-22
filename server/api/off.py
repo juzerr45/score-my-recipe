@@ -105,29 +105,47 @@ def product_service_ingredient(ingredient: types.RecipeIngredientInput) -> dict:
 
 
 def build_environmental_impact_body(
-    ingredients: list[types.RecipeIngredientInput], total_mass_g: float
+    ingredients: list[types.RecipeIngredientInput],
+    total_mass_g: float,
+    packaging: list[types.RecipePackagingInput] | None = None,
 ) -> dict:
-    """Build the JSON body of the ``POST /api/v3/product_services`` call.
+    """Build the JSON body of the OFF product_services call."""
+    product = {
+        "lc": "en",
+        "product_quantity": total_mass_g,
+        "product_quantity_unit": "g",
+        "ingredients": [product_service_ingredient(i) for i in ingredients],
+    }
 
-    The ingredient ids are language-neutral, so ``lc`` is always ``en``. The
-    product quantity is sent as a number of grams (OFF needs it to turn the
-    per-100 values into a per-product score).
-    """
+    if packaging:
+        product["packagings"] = [
+            {
+                key: value
+                for key, value in {
+                    "number_of_units": item.number_of_units,
+                    "shape": item.shape,
+                    "material": item.material,
+                    "recycling": item.recycling,
+                    "quantity_per_unit": item.quantity_per_unit,
+                    "weight_measured": item.weight_measured,
+                }.items()
+                if value is not None
+            }
+            for item in packaging
+        ]
+
     return {
         "lc": "en",
         "services": ENVIRONMENTAL_IMPACT_SERVICES,
         "fields": ENVIRONMENTAL_IMPACT_FIELDS,
-        "product": {
-            "lc": "en",
-            "product_quantity": total_mass_g,
-            "product_quantity_unit": "g",
-            "ingredients": [product_service_ingredient(ingredient) for ingredient in ingredients],
-        },
+        "product": product,
     }
 
 
 async def get_environmental_impact(
-    ingredients: list[types.RecipeIngredientInput], total_mass_g: float
+    ingredients: list[types.RecipeIngredientInput],
+    total_mass_g: float,
+    packaging: list[types.RecipePackagingInput] | None = None,
 ) -> tuple[OFFEnvironmentalImpactResponse, dict]:
     """Like :func:`get_environmental_impact`, also returning OFF's raw JSON.
 
@@ -135,7 +153,7 @@ async def get_environmental_impact(
     so callers can expose it for debugging.
     """
     url = f"{off_api.product.base_url}/api/v3/product_services"
-    body = build_environmental_impact_body(ingredients, total_mass_g)
+    body = build_environmental_impact_body(ingredients, total_mass_g, packaging)
 
     def _call() -> dict:
         """Send the blocking request through the SDK and return the decoded JSON.
@@ -252,24 +270,54 @@ async def get_origins_taxonomy() -> taxonomy.Taxonomy:
     return origins_taxonomy
 
 
+
 @async_cache(maxsize=1)
-async def get_ingredients_taxonomy() -> taxonomy.Taxonomy:
-    """Get the ingredients taxonomy from Open Food Facts API"""
-    ingredients_taxonomy = await asyncio.to_thread(
-        taxonomy.get_taxonomy,
-        taxonomy.TaxonomyType.ingredient,
-        cache_dir=get_settings().cache_dir,
-    )
-    return ingredients_taxonomy
+async def get_packaging_materials_taxonomy() -> taxonomy.Taxonomy:
+    """Get the packaging materials taxonomy from Open Food Facts."""
+    from openfoodfacts import Flavor
+    from openfoodfacts.utils import URLBuilder, download_file, should_download_file
+
+    environment = off_env_setting(get_settings().openfoodfacts_env)
+    url = f"{URLBuilder.static(Flavor.off, environment)}/data/taxonomies/packaging_materials.full.json"
+    cache_dir = get_settings().cache_dir
+    taxonomy_path = cache_dir / "off-packaging-materials.json"
+
+    def _load_or_download() -> taxonomy.Taxonomy:
+        if not should_download_file(url, taxonomy_path, force_download=False, download_newer=False):
+            return taxonomy.Taxonomy.from_path(taxonomy_path)
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        download_file(url, taxonomy_path)
+        return taxonomy.Taxonomy.from_path(taxonomy_path)
+
+    return await asyncio.to_thread(_load_or_download)
+
+
+@async_cache(maxsize=1)
+async def get_packaging_shapes_taxonomy() -> taxonomy.Taxonomy:
+    """Get the packaging shapes taxonomy from Open Food Facts."""
+    from openfoodfacts import Flavor
+    from openfoodfacts.utils import URLBuilder, download_file, should_download_file
+
+    environment = off_env_setting(get_settings().openfoodfacts_env)
+    url = f"{URLBuilder.static(Flavor.off, environment)}/data/taxonomies/packaging_shapes.full.json"
+    cache_dir = get_settings().cache_dir
+    taxonomy_path = cache_dir / "off-packaging-shapes.json"
+
+    def _load_or_download() -> taxonomy.Taxonomy:
+        if not should_download_file(url, taxonomy_path, force_download=False, download_newer=False):
+            return taxonomy.Taxonomy.from_path(taxonomy_path)
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        download_file(url, taxonomy_path)
+        return taxonomy.Taxonomy.from_path(taxonomy_path)
+
+    return await asyncio.to_thread(_load_or_download)
 
 
 @async_cache(maxsize=1)
 async def get_units_taxonomy() -> taxonomy.Taxonomy:
     """Get the units taxonomy from Open Food Facts API.
-
-    The units taxonomy is not (yet) exposed as a ``TaxonomyType`` by the
-    openfoodfacts SDK, so we download and cache it manually, reusing the same
-    download/cache helpers as :func:`taxonomy.get_taxonomy`.
+    The units taxonomy is not (yet) exposed as a TaxonomyType by the
+    openfoodfacts SDK, so we download and cache it manually.
     """
     from openfoodfacts import Flavor
     from openfoodfacts.utils import URLBuilder, download_file, should_download_file
@@ -280,17 +328,15 @@ async def get_units_taxonomy() -> taxonomy.Taxonomy:
     taxonomy_path = cache_dir / "off-unit.json"
 
     def _load_or_download() -> taxonomy.Taxonomy:
-        # Reuse the SDK caching logic: only (re)download when the cached file
-        # is missing (we keep download_newer=False for parity with the other
-        # taxonomy fetchers and to avoid a HEAD request on every call).
-        if not should_download_file(url, taxonomy_path, force_download=False, download_newer=False):
+        if not should_download_file(
+            url, taxonomy_path, force_download=False, download_newer=False
+        ):
             return taxonomy.Taxonomy.from_path(taxonomy_path)
         cache_dir.mkdir(parents=True, exist_ok=True)
         download_file(url, taxonomy_path)
         return taxonomy.Taxonomy.from_path(taxonomy_path)
 
     return await asyncio.to_thread(_load_or_download)
-
 
 @async_cache(maxsize=1)
 async def get_labels_taxonomy() -> taxonomy.Taxonomy:
@@ -443,3 +489,12 @@ async def warmup(lang: str) -> None:
     )
     # Phase 3: depends on origins_by_country_code (hence after phase 2).
     await gather_warmup(lang, {"off.origin_to_country_origin": origin_to_country_origin()})
+@async_cache(maxsize=1)
+async def get_ingredients_taxonomy() -> taxonomy.Taxonomy:
+    """Get the ingredients taxonomy from Open Food Facts API."""
+    ingredients_taxonomy = await asyncio.to_thread(
+        taxonomy.get_taxonomy,
+        taxonomy.TaxonomyType.ingredient,
+        cache_dir=get_settings().cache_dir,
+    )
+    return ingredients_taxonomy

@@ -16,6 +16,7 @@
 	import { _ } from '$lib/i18n';
 	import type { IngredientsList } from '$lib/types/ingredientsList';
 	import { buildSharedRecipeUrl } from '$lib/share/sharedRecipe';
+	import type { RecipePackaging } from '$lib/types/recipePackaging';
 
 	type Props = {
 		/** Current editor title. */
@@ -26,6 +27,7 @@
 		ingredients: IngredientsList;
 		/** Selected country code, or null. */
 		country: string | null;
+		packaging?: RecipePackaging[];
 		/**
 		 * Disable the trigger (e.g. no ingredients to share). A native tooltip
 		 * explains why.
@@ -33,7 +35,14 @@
 		disabled?: boolean;
 	};
 
-	let { title, description, ingredients, country, disabled = false }: Props = $props();
+	let {
+		title,
+		description,
+		ingredients,
+		country,
+		packaging = [],
+		disabled = false
+	}: Props = $props();
 
 	/**
 	 * Above this length, the copied URL is flagged as "very long": some chat and
@@ -66,6 +75,7 @@
 		return buildSharedRecipeUrl(window.location.origin, {
 			title,
 			description,
+			packaging,
 			ingredients,
 			country
 		});

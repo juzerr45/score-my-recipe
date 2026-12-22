@@ -211,6 +211,7 @@ export function saveRecipeToStorage(
 				description: input.description,
 				ingredients: input.ingredients.filter(isIngredientNotEmpty),
 				country: input.country,
+				packaging: input.packaging ?? [],
 				score: input.score,
 				updatedAt: now
 			}
@@ -220,6 +221,7 @@ export function saveRecipeToStorage(
 				description: input.description,
 				ingredients: input.ingredients.filter(isIngredientNotEmpty),
 				country: input.country,
+				packaging: input.packaging ?? [],
 				score: input.score,
 				createdAt: now,
 				updatedAt: now

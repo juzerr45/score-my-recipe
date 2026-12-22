@@ -67,12 +67,23 @@ def test_product_service_ingredient_drops_free_text_labels_and_origin():
 
 
 def test_build_environmental_impact_body():
-    """The body requests the three services and the three fields, in english."""
+    """The body includes ingredients and optional recipe packaging."""
     recipe = [
         build_ingredient_obj("i1", "apple", taxonomy_id="en:apple", weight=100.0),
         build_ingredient_obj("i2", "egg", taxonomy_id="en:egg", weight=50.0),
     ]
-    body = off.build_environmental_impact_body(recipe, 150.0)
+    packaging = [
+        types.RecipePackagingInput(
+            number_of_units=1,
+            shape="en:bottle",
+            material="en:plastic",
+            recycling="en:recycle",
+            weight_measured=10.0,
+        )
+    ]
+
+    body = off.build_environmental_impact_body(recipe, 150.0, packaging)
+
     assert body["lc"] == "en"
     assert body["services"] == [
         "extend_ingredients",
@@ -80,11 +91,21 @@ def test_build_environmental_impact_body():
         "estimate_environmental_impact",
     ]
     assert body["fields"] == ["ingredients", "environmental_impact", "misc_tags"]
+
     product = body["product"]
     assert product["lc"] == "en"
     assert product["product_quantity"] == 150.0
     assert product["product_quantity_unit"] == "g"
     assert [ing["id"] for ing in product["ingredients"]] == ["en:apple", "en:egg"]
+    assert product["packagings"] == [
+        {
+            "number_of_units": 1,
+            "shape": "en:bottle",
+            "material": "en:plastic",
+            "recycling": "en:recycle",
+            "weight_measured": 10.0,
+        }
+    ]
 
 
 def test_total_mass_sums_weights():
@@ -342,7 +363,7 @@ async def test_compute_raises_on_skipped(monkeypatch):
     off_ingredients = [types.OFFEnvironmentalImpactIngredient(id="en:egg", is_in_taxonomy=1)]
     impact = types.OFFEnvironmentalImpact(ecobalyse_skipped=1, ecobalyse_skip_reason="too_little")
 
-    async def fake_call(ingredients, total_mass_g):
+    async def fake_call(ingredients, total_mass_g, packaging=None):
         return _off_response(impact, off_ingredients), {}
 
     monkeypatch.setattr(fr_impact_score.off, "get_environmental_impact", fake_call)
@@ -361,7 +382,7 @@ async def test_compute_raises_parse_error_on_count_mismatch(monkeypatch):
         types.OFFEnvironmentalImpactIngredient(id="en:apple", is_in_taxonomy=1),
     ]
 
-    async def fake_call(ingredients, total_mass_g):
+    async def fake_call(ingredients, total_mass_g, packaging=None):
         return _off_response(_impact(), off_ingredients), {}
 
     monkeypatch.setattr(fr_impact_score.off, "get_environmental_impact", fake_call)
@@ -378,7 +399,7 @@ async def test_compute_raises_off_error_when_response_is_missing(monkeypatch):
     off_ingredients = [types.OFFEnvironmentalImpactIngredient(id="en:egg", is_in_taxonomy=1)]
     impact = types.OFFEnvironmentalImpact(ecs_per="100g")
 
-    async def fake_call(ingredients, total_mass_g):
+    async def fake_call(ingredients, total_mass_g, packaging=None):
         return _off_response(impact, off_ingredients), {}
 
     monkeypatch.setattr(fr_impact_score.off, "get_environmental_impact", fake_call)
@@ -392,7 +413,7 @@ async def test_compute_passes_request_and_total_mass(monkeypatch):
     """The request ingredients and their summed mass are handed to OFF, mapped back."""
     seen = {}
 
-    async def fake_call(ingredients, total_mass_g):
+    async def fake_call(ingredients, total_mass_g, packaging=None):
         seen["ingredients"] = ingredients
         seen["mass"] = total_mass_g
         off_ingredients = [
@@ -432,7 +453,7 @@ async def test_compute_debug_fills_raw_response(monkeypatch):
     raw = {"product": {"environmental_impact": {}}}
     seen = {}
 
-    async def fake_call(ingredients, total_mass_g):
+    async def fake_call(ingredients, total_mass_g, packaging=None):
         seen["mass"] = total_mass_g
         return off_response, raw
 

@@ -11,6 +11,7 @@ import type { Ingredient, IngredientType, TaxonomyItem } from '$lib/types/ingred
 import { generateIngredientId, isIngredientNotEmpty } from '$lib/types/ingredient';
 import { env } from '$env/dynamic/public';
 import type { IngredientsList } from '$lib/types/ingredientsList';
+import type { RecipePackaging } from '$lib/types/recipePackaging';
 
 /** Response schema for the `parse_text` endpoint, generated from the OpenAPI schema. */
 export type RecipeParseResponse = components['schemas']['RecipeParseResponse'];
@@ -31,14 +32,33 @@ export type CsvColumnRole = components['schemas']['CsvColumnRole'];
 export type RecipeIngredient = components['schemas']['RecipeIngredient'];
 
 /** Request body schema for the green-score computation endpoint. */
-export type GreenScoreRequest = components['schemas']['GreenScoreRequest'];
-
+export type GreenScoreRequest = Omit<components['schemas']['GreenScoreRequest'], 'packaging'> & {
+	packaging: {
+		numberOfUnits: number;
+		shape: string | null;
+		material: string | null;
+		recycling: string | null;
+		quantityPerUnit: string | null;
+		weightMeasured: number | null;
+	}[];
+};
 /** Response schema for the green-score computation endpoint. */
 export type GreenScoreResponse = components['schemas']['GreenScoreResponse'];
 
 /** Request body schema for the french environmental impact score endpoint. */
-export type FrImpactScoreRequest = components['schemas']['FrImpactScoreRequest'];
-
+export type FrImpactScoreRequest = Omit<
+	components['schemas']['FrImpactScoreRequest'],
+	'packaging'
+> & {
+	packaging: {
+		numberOfUnits: number;
+		shape: string | null;
+		material: string | null;
+		recycling: string | null;
+		quantityPerUnit: string | null;
+		weightMeasured: number | null;
+	}[];
+};
 /** Response schema for the french environmental impact score endpoint. */
 export type EnvironmentalScoreResponse = components['schemas']['FrImpactScoreResponse'];
 
@@ -239,6 +259,7 @@ export type ComputeGreenScoreOptions = {
 	lang?: string;
 	/** Optional abort signal to cancel the in-flight request. */
 	signal?: AbortSignal;
+	packaging?: RecipePackaging[];
 };
 
 /**
@@ -256,9 +277,17 @@ export async function computeGreenScore(
 	ingredients: IngredientsList,
 	options: ComputeGreenScoreOptions = {}
 ): Promise<GreenScoreResponse> {
-	const { country, lang, signal } = options;
+	const { country, lang, signal, packaging = [] } = options;
 	const payload: GreenScoreRequest = {
 		ingredients: ingredients.filter(isIngredientNotEmpty).map(ingredientToGreenScoreInput),
+		packaging: packaging.map((item) => ({
+			numberOfUnits: item.numberOfUnits,
+			shape: item.shape?.id ?? null,
+			material: item.material?.id ?? null,
+			recycling: item.recycling?.id ?? null,
+			quantityPerUnit: item.quantityPerUnit,
+			weightMeasured: item.weightMeasured
+		})),
 		accountedWeights: 'scorable',
 		country: country ?? null,
 		...(lang ? { lang } : {})
@@ -283,9 +312,17 @@ export async function computeEnvironmentalScore(
 	ingredients: IngredientsList,
 	options: ComputeGreenScoreOptions = {}
 ): Promise<EnvironmentalScoreResponse> {
-	const { country, lang, signal } = options;
+	const { country, lang, signal, packaging = [] } = options;
 	const payload: FrImpactScoreRequest = {
 		ingredients: ingredients.filter(isIngredientNotEmpty).map(ingredientToGreenScoreInput),
+		packaging: packaging.map((item) => ({
+			numberOfUnits: item.numberOfUnits,
+			shape: item.shape?.id ?? null,
+			material: item.material?.id ?? null,
+			recycling: item.recycling?.id ?? null,
+			quantityPerUnit: item.quantityPerUnit,
+			weightMeasured: item.weightMeasured
+		})),
 		country: country ?? null,
 		...(lang ? { lang } : {}),
 		// Ask for the OFF text and raw response for inspection in the network

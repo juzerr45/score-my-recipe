@@ -39,7 +39,8 @@ export function encodeSharedRecipe(input: SavedRecipeInput): string {
 		title: input.title,
 		description: input.description,
 		ingredients: input.ingredients.filter(isIngredientNotEmpty),
-		country: input.country
+		country: input.country,
+		packaging: input.packaging ?? []
 	};
 	const json = JSON.stringify(payload);
 	const compressed = deflateSync(new TextEncoder().encode(json));

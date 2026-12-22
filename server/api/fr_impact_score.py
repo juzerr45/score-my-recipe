@@ -180,7 +180,9 @@ async def compute_fr_impact_score(
 
     lang = request.lang or "en"
     mass_g = total_mass_g(request.ingredients)
-    off_response, off_raw = await off.get_environmental_impact(request.ingredients, mass_g)
+    off_response, off_raw = await off.get_environmental_impact(
+        request.ingredients, mass_g, request.packaging
+    )
 
     impact = off_response.product.environmental_impact
     if impact is None:
