@@ -1264,6 +1264,14 @@
             "title": "Ingredients",
             "description": "The ingredients of the recipe"
           },
+          "packaging": {
+            "items": {
+              "$ref": "#/components/schemas/RecipePackagingInput"
+            },
+            "type": "array",
+            "title": "Packaging",
+            "description": "Packaging components of the final recipe"
+          },
           "country": {
             "anyOf": [
               {
@@ -1549,6 +1557,14 @@
             "title": "Ingredients",
             "description": "The ingredients of the recipe"
           },
+          "packaging": {
+            "items": {
+              "$ref": "#/components/schemas/RecipePackagingInput"
+            },
+            "type": "array",
+            "title": "Packaging",
+            "description": "Packaging components of the final recipe"
+          },
           "country": {
             "anyOf": [
               {
@@ -1688,6 +1704,18 @@
             ],
             "title": "Seasonalitymodifier",
             "description": "The modifier from ingredient seasonality, null if no ingredients have a score"
+          },
+          "packagingModifier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packagingmodifier",
+            "description": "The packaging penalty applied to the Green Score"
           },
           "numericScore": {
             "anyOf": [
@@ -2386,6 +2414,75 @@
             "weight": 150
           }
         ]
+      },
+      "RecipePackagingInput": {
+        "properties": {
+          "numberOfUnits": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Numberofunits",
+            "default": 1
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shape"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material"
+          },
+          "recycling": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recycling"
+          },
+          "quantityPerUnit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantityperunit"
+          },
+          "weightMeasured": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weightmeasured"
+          }
+        },
+        "type": "object",
+        "title": "RecipePackagingInput",
+        "description": "One packaging component of the final recipe."
       },
       "RecipeParseCsvRequest": {
         "properties": {

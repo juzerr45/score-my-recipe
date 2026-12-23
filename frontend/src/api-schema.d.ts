@@ -638,6 +638,11 @@ export interface components {
 			 */
 			ingredients: components['schemas']['RecipeIngredientInput'][];
 			/**
+			 * Packaging
+			 * @description Packaging components of the final recipe
+			 */
+			packaging?: components['schemas']['RecipePackagingInput'][];
+			/**
 			 * Country
 			 * @description Country code (ISO 3166-1 alpha-2) to compute the distance modifier for the recipe.If not provided, the distance will always be world
 			 */
@@ -798,6 +803,11 @@ export interface components {
 			 */
 			ingredients: components['schemas']['RecipeIngredientInput'][];
 			/**
+			 * Packaging
+			 * @description Packaging components of the final recipe
+			 */
+			packaging?: components['schemas']['RecipePackagingInput'][];
+			/**
 			 * Country
 			 * @description Country code (ISO 3166-1 alpha-2) to compute the distance modifier for the recipe.If not provided, the distance will always be world
 			 */
@@ -875,6 +885,11 @@ export interface components {
 			 * @description The modifier from ingredient seasonality, null if no ingredients have a score
 			 */
 			seasonalityModifier?: number | null;
+			/**
+			 * Packagingmodifier
+			 * @description The packaging penalty applied to the Green Score
+			 */
+			packagingModifier?: number | null;
 			/**
 			 * Numericscore
 			 * @description The computed green-score of the recipe, null if no ingredients have a score
@@ -1295,6 +1310,27 @@ export interface components {
 			isInSeason: boolean;
 			/** @description Origin country/region, null if unspecified */
 			origin?: components['schemas']['TaxonomyItem'] | null;
+		};
+		/**
+		 * RecipePackagingInput
+		 * @description One packaging component of the final recipe.
+		 */
+		RecipePackagingInput: {
+			/**
+			 * Numberofunits
+			 * @default 1
+			 */
+			numberOfUnits: number;
+			/** Shape */
+			shape?: string | null;
+			/** Material */
+			material?: string | null;
+			/** Recycling */
+			recycling?: string | null;
+			/** Quantityperunit */
+			quantityPerUnit?: string | null;
+			/** Weightmeasured */
+			weightMeasured?: number | null;
 		};
 		/**
 		 * RecipeParseCsvRequest
