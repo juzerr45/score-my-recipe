@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/openfoodfacts/score-my-recipe/compare/v1.1.2...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* french environmental score experiment ([#151](https://github.com/openfoodfacts/score-my-recipe/issues/151)) ([ca69308](https://github.com/openfoodfacts/score-my-recipe/commit/ca693080fee3042d206927dc0740ce864c8623f6)), closes [#110](https://github.com/openfoodfacts/score-my-recipe/issues/110)
+
+
+### Bug Fixes
+
+* discard obsolete ingredient quantity conversions queries ([#135](https://github.com/openfoodfacts/score-my-recipe/issues/135)) ([194d720](https://github.com/openfoodfacts/score-my-recipe/commit/194d720c7bff8a74691d70295f2f857b981a800c))
+* discard stale ingredient autocomplete results ([#138](https://github.com/openfoodfacts/score-my-recipe/issues/138)) ([8f9ef77](https://github.com/openfoodfacts/score-my-recipe/commit/8f9ef77e2e83915c17bf6c572da6f426dfa3d4eb))
+
 ## [1.1.2](https://github.com/openfoodfacts/score-my-recipe/compare/v1.1.1...v1.1.2) (2026-12-10)
 
 

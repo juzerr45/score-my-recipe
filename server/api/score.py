@@ -126,6 +126,17 @@ def compute_ratios(
         m.ratio = m.weight / total_weight
 
 
+def unscored_weight_ratio(recipe_metrics: score_types.RecipeMetrics) -> float:
+    """Share of the recipe weight held by ingredients without an EF score.
+
+    Returns 0 for an empty or zero-weight recipe.
+    """
+    total_weight = sum(m.weight for m in recipe_metrics.metrics)
+    if total_weight == 0:
+        return 0.0
+    return sum(m.weight for m in recipe_metrics.metrics if m.missing) / total_weight
+
+
 def ponderated_ef_sum(
     recipe_metrics: score_types.RecipeMetrics,
 ) -> Optional[float]:
@@ -504,6 +515,7 @@ async def compute_green_score(
     country: Optional[str] = None,
     accounted_weights: score_types.AccountedWeights = score_types.AccountedWeights.ONLY_SCORABLE,
     packaging: Optional[list[types.RecipePackagingInput]] = None,
+    max_unscored_weight_ratio: float = 0.1,
 ) -> types.GreenScoreResponse:
     """Compute (for now: gather Agribalyse data for) the green-score of a recipe.
 
@@ -525,6 +537,10 @@ async def compute_green_score(
     await gather_epi_modifiers(recipe, recipe_metrics)
     await gather_distances_modifiers(recipe, recipe_metrics, country)
     ef_score = ponderated_ef_sum(recipe_metrics)
+    unscored_ratio = unscored_weight_ratio(recipe_metrics)
+    too_much_unscored = unscored_ratio > max_unscored_weight_ratio
+    if too_much_unscored:
+        ef_score = None
     missing_ingredient_ids = [m.id for m in recipe_metrics.metrics if m.missing]
     if ef_score is not None:
         normalized_ef_score = normalize_ef_score(ef_score)
@@ -561,6 +577,13 @@ async def compute_green_score(
         numeric_score = None
         letter_grade = None
         notes = None
+        if too_much_unscored:
+            notes = [
+                types.Note(
+                    id="notes.unscored_weight_above_threshold",
+                    params={"percent": round(unscored_ratio * 100)},
+                )
+            ]
         ingredients_notes = None
     return types.GreenScoreResponse(
         global_ef_score=ef_score,
@@ -569,7 +592,7 @@ async def compute_green_score(
         epi_modifier=epi_modifier,
         distances_modifier=distances_modifier,
         seasonality_modifier=seasonality_modifier,
-                packaging_modifier=packaging_modifier,
+        packaging_modifier=packaging_modifier,
         numeric_score=numeric_score,
         letter_grade=letter_grade,
         missing_ingredient_ids=missing_ingredient_ids,

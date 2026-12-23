@@ -32,6 +32,7 @@
 		}
 	},
 	"notes": {
+		"unscored_weight_above_threshold": "Green-Score inconnu : {percent} % du poids de la recette n'a pas pu être évalué.",
 		"dropped_origins": "Origines ignorées car les origines multiples ne sont pas prises en charge : {origins}",
 		"label_restricted": "Le bonus du label {label} ne s'applique pas à l'ingrédient {ingredient}",
 		"label_not_scored": "Le label {label} n’a pas été pris en compte dans le Green-Score.",

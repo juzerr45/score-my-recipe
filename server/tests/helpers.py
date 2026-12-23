@@ -99,14 +99,15 @@ def patch_ingredients_taxonomy(taxonomy):
 def patch_units_taxonomy(taxonomy):
     """Patch ``api.off.get_units_taxonomy`` to return ``taxonomy``.
 
-    Also resets the ``units._get_units_entries`` and
-    ``units._unit_name_to_id`` caches so each test rebuilds the per-language
+    Also resets the ``units._get_units_entries``, ``units._unit_name_to_id``
+    and ``units._unit_symbols`` caches so each test rebuilds the per-language
     views from the provided (mocked) taxonomy instead of a previous run's.
     """
     import api.units as units
 
     units._get_units_entries.cache_clear()
     units._unit_name_to_id.cache_clear()
+    units._unit_symbols.cache_clear()
     try:
         with patch("api.off.get_units_taxonomy", new_callable=AsyncMock) as mock_tax:
             mock_tax.return_value = taxonomy
@@ -114,6 +115,7 @@ def patch_units_taxonomy(taxonomy):
     finally:
         units._get_units_entries.cache_clear()
         units._unit_name_to_id.cache_clear()
+        units._unit_symbols.cache_clear()
 
 
 def build_mock_units_taxonomy() -> Taxonomy:

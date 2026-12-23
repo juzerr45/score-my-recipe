@@ -82,6 +82,7 @@ async def test_missing_ingredient_excluded(agribalyse_index):
                 build_ingredient_obj("i_water", "water", "en:water", weight=100),
             ],
             country="FR",
+            max_unscored_weight_ratio=1.0,
         )
     # Only apple contributes -> raw ef = 0.3
     assert response.numeric_score == pytest.approx(

@@ -32,6 +32,7 @@
 		}
 	},
 	"notes": {
+		"unscored_weight_above_threshold": "Green-Score unknown: {percent}% of the recipe weight could not be scored.",
 		"dropped_origins": "Dropped origins because multiple origins are not supported: {origins}",
 		"label_restricted": "Label {label} bonus does not apply to ingredient {ingredient}",
 		"label_not_scored": "Label {label} was not included in the Green-Score.",

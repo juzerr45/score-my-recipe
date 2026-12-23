@@ -490,3 +490,58 @@ def test_get_units_api_no_ingredient_returns_all(mock_units_and_ingredients):
     assert response.status_code == 200
     ids = [unit["id"] for unit in response.json()["units"]]
     assert ids == ["en:cup", "en:gram", "en:kilogram", "en:litre"]
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("g", True),
+        ("kg", True),
+        ("mcg", True),
+        ("fl oz", True),  # multi-word symbol: each word is short
+        ("metric-pound", False),  # a name, not a symbol
+        ("gallon", False),
+        ("", False),
+    ],
+)
+def test_is_real_symbol(name, expected):
+    assert units._is_real_symbol(name) is expected
+
+
+def test_unit_symbol_prefers_symbol_property():
+    """The taxonomy `symbol` property wins over the xx name (µg, not mcg)."""
+    node = create_taxonomy_node(
+        id="xx:mcg",
+        names={"en": "microgram", "xx": "mcg"},
+        properties={"symbol": {"en": "µg"}, "standard_unit": {"en": "g"}},
+    )
+    assert units._unit_symbol(node) == "µg"
+
+
+def test_unit_symbol_from_xx_name():
+    node = create_taxonomy_node(id="xx:fl-oz", names={"en": "fluid ounce", "xx": "fl oz"})
+    assert units._unit_symbol(node) == "fl oz"
+
+
+def test_unit_symbol_none_when_xx_name_is_not_a_symbol():
+    node = create_taxonomy_node(
+        id="xx:metric-pound", names={"en": "metric pound", "xx": "metric-pound"}
+    )
+    assert units._unit_symbol(node) is None
+
+
+def test_unit_symbol_none_without_xx_name():
+    node = create_taxonomy_node(id="en:pinch", names={"en": "pinch"})
+    assert units._unit_symbol(node) is None
+
+
+def test_get_units_api_returns_symbol(mock_units_taxonomy):
+    """/v1/units includes the symbol (from the mock's xx names)."""
+    response = client.get("/v1/units", params={"lang": "fr"})
+    assert response.status_code == 200
+    by_id = {unit["id"]: unit for unit in response.json()["units"]}
+    # the label stays localized, the symbol is language-neutral
+    assert by_id["en:gram"]["label"] == "gramme"
+    assert by_id["en:gram"]["symbol"] == "g"
+    assert by_id["en:kilogram"]["symbol"] == "kg"
+    assert by_id["en:litre"]["symbol"] == "l"

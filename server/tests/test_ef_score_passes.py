@@ -172,11 +172,13 @@ async def test_recipe_ef_score_total_denominator_dilutes(agribalyse_index):
             recipe,
             accounted_weights=AccountedWeights.ONLY_SCORABLE,
             country="FR",
+            max_unscored_weight_ratio=1.0,
         )
         response_total = await score.compute_green_score(
             recipe,
             accounted_weights=AccountedWeights.ALL_WEIGHTS,
             country="FR",
+            max_unscored_weight_ratio=1.0,
         )
     # raw EF scores: scorable = 0.3 (only apple), total = 0.15 (apple diluted by water)
     assert response_scorable.numeric_score == pytest.approx(

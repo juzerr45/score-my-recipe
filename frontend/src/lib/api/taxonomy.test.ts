@@ -77,10 +77,16 @@ beforeEach(() => {
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (url: string) => {
-			if (url.includes('/v1/ingredients')) return jsonResponse(ingredientsBody);
-			if (url.includes('/v1/labels')) return jsonResponse(labelsBody);
-			if (url.includes('/v1/origins')) return jsonResponse({ origins: [] });
-			if (url.includes('/v1/units')) return jsonResponse(unitsBody);
+			const requestUrl = String(url);
+			if (requestUrl.includes('/v1/ingredients')) return jsonResponse(ingredientsBody);
+			if (requestUrl.includes('/api/v3/taxonomy_canonicalize_tags')) {
+				return jsonResponse({
+					canonical_tags: [{ tag: 'en:beverage', exists_in_taxonomy: true }]
+				});
+			}
+			if (requestUrl.includes('/v1/labels')) return jsonResponse(labelsBody);
+			if (requestUrl.includes('/v1/origins')) return jsonResponse({ origins: [] });
+			if (requestUrl.includes('/v1/units')) return jsonResponse(unitsBody);
 			throw new Error(`Unexpected fetch: ${url}`);
 		})
 	);
@@ -137,15 +143,18 @@ describe('getMatchingTags (known tagtypes)', () => {
 
 describe('getMatchingTags (unknown tagtype fallback)', () => {
 	it('falls back to the OpenFoodFacts suggestions API for unknown tagtypes', async () => {
-		const fake = {
-			suggestions: [{ id: 'en:beverage', label: 'Beverage', isInTaxonomy: true }],
-			matched_synonyms: { 'en:beverage': ['drink'] }
-		};
-		offMocks.getTaxonomySuggestions.mockResolvedValue(fake);
+		offMocks.getTaxonomySuggestions.mockResolvedValue({
+			data: { suggestions: ['Beverage'] },
+			error: null
+		});
 
 		const result = await getMatchingTags('categories', 'drink', 5);
 
-		expect(result).toBe(fake);
+		expect(result).toEqual({
+			suggestions: [{ id: 'en:beverage', label: 'Beverage', isInTaxonomy: true }],
+			matched_synonyms: {}
+		});
+
 		expect(offMocks.getTaxonomySuggestions).toHaveBeenCalledWith({
 			tagtype: 'categories',
 			term: 'drink',
@@ -156,8 +165,13 @@ describe('getMatchingTags (unknown tagtype fallback)', () => {
 	});
 
 	it('uses the default limit (30) when none is provided', async () => {
-		offMocks.getTaxonomySuggestions.mockResolvedValue({ suggestions: [], matched_synonyms: {} });
+		offMocks.getTaxonomySuggestions.mockResolvedValue({
+			data: { suggestions: [] },
+			error: null
+		});
+
 		await getMatchingTags('categories', 'x');
+
 		expect(offMocks.getTaxonomySuggestions).toHaveBeenCalledWith(
 			expect.objectContaining({ limit: '30' })
 		);
@@ -236,6 +250,14 @@ describe('getCompatibleUnits', () => {
 		await expect(getCompatibleUnits('en')).rejects.toThrow(
 			'Failed to fetch compatible units: Internal Server Error'
 		);
+	});
+
+	it('keeps the unit symbol', async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			jsonResponse({ units: [{ id: 'xx:g', label: 'gramme', symbol: 'g' }] }) as Response
+		);
+		const result = await getCompatibleUnits('fr');
+		expect(result[0].symbol).toBe('g');
 	});
 });
 

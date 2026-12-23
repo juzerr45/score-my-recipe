@@ -22,6 +22,14 @@ export interface TaxonomyItem {
 }
 
 /**
+ * A quantity unit: a TaxonomyItem with an optional short symbol (e.g. "g", "ml").
+ * Mirrors the backend `UnitItem`.
+ */
+export interface UnitItem extends TaxonomyItem {
+	/** Short symbol for compact display, absent when the taxonomy has no real symbol */
+	symbol?: string | null;
+}
+/**
  * Represents a label/certification (e.g., organic, fair-trade)
  */
 export type Label = TaxonomyItem;
@@ -76,7 +84,8 @@ export interface Ingredient {
 	/** Numeric value of the quantity as entered by the user (e.g. 2 for "2 kg") */
 	quantityValue: number | null;
 	/** Unit of the quantity, as a TaxonomyItem (a real unit, a free-text entry, or the 'item' sentinel) */
-	quantityUnit: TaxonomyItem | null;
+	/** Unit of the quantity, as a UnitItem (a real unit, a free-text entry, or the 'item' sentinel); real units may carry a short `symbol` for display */
+	quantityUnit: UnitItem | null;
 	/**
 	 * The taxonomy ingredient the score is computed against.
 	 * `null` means "no match yet": the user has to resolve it.

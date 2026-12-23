@@ -303,6 +303,7 @@ def test_parse_text_resolves_known_unit_name(mock_off_parse_text):
         "id": "en:gram",
         "label": "gramme",
         "isInTaxonomy": True,
+        "symbol": "g",
     }
     assert ingredient["quantityValue"] == 500.0
 
@@ -314,10 +315,12 @@ def test_parse_text_unresolvable_unit_becomes_free_text(mock_off_parse_text):
     # The mock returns two ingredients; the second (oignons) has unit "units".
     ingredient = response.json()["ingredients"][1]
     # 'units' is not a known unit: free-text entry with id=null
+    # resolves to a UnitItem
     assert ingredient["quantityUnit"] == {
         "id": None,
         "label": "units",
         "isInTaxonomy": False,
+        "symbol": None,
     }
     assert ingredient["quantityValue"] == 2.0
 
@@ -360,9 +363,7 @@ async def test_off_ingredient_to_recipe_ingredient_no_unit_returns_item():
     ):
         result = await off_ingredient_to_recipe_ingredient(off_ingredient, "en")
     ingredient = result
-    assert ingredient.quantity_unit == types.TaxonomyItem(
-        id="item", label="egg", is_in_taxonomy=True
-    )
+    assert ingredient.quantity_unit == types.UnitItem(id="item", label="egg", is_in_taxonomy=True)
     assert ingredient.quantity_value == 3.0
 
 
@@ -406,8 +407,8 @@ async def test_off_ingredient_to_recipe_ingredient_resolves_unit_id():
         result = await off_ingredient_to_recipe_ingredient(off_ingredient, "en")
     ingredient = result
     # 'kg' resolves to en:kilogram via the 'xx' name
-    assert ingredient.quantity_unit == types.TaxonomyItem(
-        id="en:kilogram", label="kilogram", is_in_taxonomy=True
+    assert ingredient.quantity_unit == types.UnitItem(
+        id="en:kilogram", label="kilogram", symbol="kg", is_in_taxonomy=True
     )
     assert ingredient.quantity_value == 2.0
 
@@ -428,8 +429,8 @@ async def test_off_ingredient_to_recipe_ingredient_resolves_synonym():
         result = await off_ingredient_to_recipe_ingredient(off_ingredient, "fr")
     ingredient = result
     # 'tasse' is the fr label of en:cup
-    assert ingredient.quantity_unit == types.TaxonomyItem(
-        id="en:cup", label="tasse", is_in_taxonomy=True
+    assert ingredient.quantity_unit == types.UnitItem(
+        id="en:cup", symbol="cup", label="tasse", is_in_taxonomy=True
     )
 
 

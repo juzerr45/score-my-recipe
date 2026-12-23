@@ -400,7 +400,9 @@ async def test_compute_green_score_diluted_bonus(agribalyse_index):
         build_ingredient_obj("i_water", "water", "en:water"),
     ]
     with patch_ingredients_taxonomy(ingredients_taxonomy), patch_labels_taxonomy(labels_taxonomy):
-        result = await score.compute_green_score(recipe, country="FR")
+        result = await score.compute_green_score(
+            recipe, country="FR", max_unscored_weight_ratio=1.0
+        )
     assert result.labels_bonus == pytest.approx(15)
     assert result.epi_modifier is None
     expected_normalized = score.normalize_ef_score(0.3)

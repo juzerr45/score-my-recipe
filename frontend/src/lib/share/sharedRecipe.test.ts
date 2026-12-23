@@ -30,6 +30,7 @@ function makeRecipe(overrides: Partial<SavedRecipeInput> = {}): SavedRecipeInput
 		description: 'A simple apple pie',
 		ingredients: [makeIngredient()],
 		country: 'FR',
+		packaging: [],
 		...overrides
 	};
 }

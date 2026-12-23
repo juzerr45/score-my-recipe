@@ -9,6 +9,8 @@ import api.exceptions as exceptions
 import api.off as off
 import api.types as types
 from api.lang import two_letter_lang_code
+import openfoodfacts.taxonomy as taxonomy
+
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +19,42 @@ logger = logging.getLogger(__name__)
 # relevant for recipe quantities, so units relying on other standard units
 # (e.g. energy in kJ) are filtered out.
 ALLOWED_STANDARD_UNITS = ("g", "ml")
+
+
+# A unit symbol is short: each word has at most 3 characters ("g", "kg", "fl oz").
+# Longer xx names (e.g. "metric-pound") are names, not symbols.
+MAX_SYMBOL_WORD_LENGTH = 3
+
+
+def _is_real_symbol(name: str) -> bool:
+    """Whether an xx name looks like a real unit symbol."""
+    words = name.split()
+    return bool(words) and all(
+        len(word) <= MAX_SYMBOL_WORD_LENGTH and "-" not in word for word in words
+    )
+
+
+def _unit_symbol(node: taxonomy.TaxonomyNode) -> str | None:
+    """Symbol of a unit: the taxonomy ``symbol`` property if set (e.g. "µg"),
+    else the neutral ``xx`` name if it is a real symbol, else None."""
+    symbol = off._property_value(node, "symbol")
+    if symbol:
+        return symbol
+    xx_name = node.names.get("xx")
+    if xx_name and _is_real_symbol(xx_name):
+        return xx_name
+    return None
+
+
+@async_lru_cache(maxsize=1)
+async def _unit_symbols() -> dict[str, str]:
+    """Cached map of unit id -> symbol (language independent)."""
+    units_taxonomy = await off.get_units_taxonomy()
+    return {
+        node.id: symbol
+        for node in units_taxonomy.iter_nodes()
+        if (symbol := _unit_symbol(node)) is not None
+    }
 
 
 @async_lru_cache(maxsize=200)
@@ -64,6 +102,7 @@ async def get_units(
     """
     lang = two_letter_lang_code(lang)
     _units = await _get_units_entries(lang)
+    symbols = await _unit_symbols()
 
     # Without an ingredient, return all g/ml taxonomy units (no filtering).
     if ingredient_id is None:
@@ -73,6 +112,7 @@ async def get_units(
                 label=unit_label,
                 synonyms=unit_synonyms if include_synonyms else None,
                 standard_unit=standard_unit,
+                symbol=symbols.get(unit_id),
             )
             for unit_id, unit_label, unit_synonyms, (standard_unit,) in _units
         ]
@@ -93,6 +133,7 @@ async def get_units(
                     label=unit_label,
                     synonyms=unit_synonyms if include_synonyms else None,
                     standard_unit=standard_unit,
+                    symbol=symbols.get(unit_id),
                 )
             )
         elif standard_unit == "ml" and has_density:
@@ -102,6 +143,7 @@ async def get_units(
                     label=unit_label,
                     synonyms=unit_synonyms if include_synonyms else None,
                     standard_unit=standard_unit,
+                    symbol=symbols.get(unit_id),
                 )
             )
 
@@ -305,11 +347,11 @@ async def _resolve_unit_name(name: str, lang: str) -> str | None:
 
 async def resolve_unit_to_taxonomy_item(
     unit_name: str | None, lang: str, ingredient_id: str | None = None
-) -> types.TaxonomyItem:
-    """Resolve a raw unit string (as parsed from a recipe) into a TaxonomyItem.
+) -> types.UnitItem:
+    """Resolve a raw unit string (as parsed from a recipe) into a UnitItem.
 
     Used to turn the ``quantity`` unit extracted from the recipe text into the
-    structured ``TaxonomyItem`` stored on :class:`types.RecipeIngredient`,
+    structured ``UnitItem`` stored on :class:`types.RecipeIngredient`,
     consistent with how origins and labels are resolved.
 
     Resolution order:
@@ -320,13 +362,14 @@ async def resolve_unit_to_taxonomy_item(
       measurable mass/volume unit. The label is the ingredient's name in
       ``lang`` (so "3 eggs" reads naturally instead of "3 item"); it falls back
       to the ``ITEM_UNIT`` sentinel when the ingredient is unknown or not
-      provided.
+      provided. It has no symbol.
     * a known taxonomy id (e.g. ``xx:kg``) or a localized unit name resolvable
       through ``lang`` (e.g. ``"kg"``, ``"tasse"``) -> ``{id, label, True}``
-      with the label localized in ``lang``.
+      with the label localized in ``lang``, and ``symbol`` set when the
+      taxonomy gives a real symbol for the unit.
     * an unresolvable unit string -> a free-text entry
       ``{id: None, label: <raw>, is_in_taxonomy: False}`` so the user still
-      sees what was parsed.
+      sees what was parsed. It has no symbol.
 
     :param unit_name: the raw unit string from the parser, or ``None``.
     :param lang: the language code used to resolve names and localize labels.
@@ -344,22 +387,31 @@ async def resolve_unit_to_taxonomy_item(
         item_label = types.ITEM_UNIT
         if ingredient_id and await _ingredient_is_known(ingredient_id):
             item_label, _ = await _ingredient_lang_label_and_synonyms(ingredient_id, lang)
-        return types.TaxonomyItem(id=types.ITEM_UNIT, label=item_label, is_in_taxonomy=True)
+        return types.UnitItem(id=types.ITEM_UNIT, label=item_label, is_in_taxonomy=True)
     unit_name = unit_name.strip()
     # Build an id -> localized label map from the units list for this language.
     units_entries = await _get_units_entries(lang)
     id_to_label = {unit_id: unit_label for unit_id, unit_label, _, _ in units_entries}
+    symbols = await _unit_symbols()
     # Try resolving as a taxonomy id first.
     if unit_name in id_to_label:
-        return types.TaxonomyItem(id=unit_name, label=id_to_label[unit_name], is_in_taxonomy=True)
+        return types.UnitItem(
+            id=unit_name,
+            label=id_to_label[unit_name],
+            is_in_taxonomy=True,
+            symbol=symbols.get(unit_name),
+        )
     # Then try resolving as a localized unit name (label or synonym).
     resolved_id = await _resolve_unit_name(unit_name, lang)
     if resolved_id is not None:
-        return types.TaxonomyItem(
-            id=resolved_id, label=id_to_label[resolved_id], is_in_taxonomy=True
+        return types.UnitItem(
+            id=resolved_id,
+            label=id_to_label[resolved_id],
+            is_in_taxonomy=True,
+            symbol=symbols.get(resolved_id),
         )
     # Unresolvable: keep as a free-text entry so the user still sees the value.
-    return types.TaxonomyItem(id=None, label=unit_name, is_in_taxonomy=False)
+    return types.UnitItem(id=None, label=unit_name, is_in_taxonomy=False)
 
 
 async def convert_to_g(
@@ -481,7 +533,13 @@ async def warmup(lang: str) -> None:
     # Lazy import breaks the otherwise circular dependency with api.warmup.
     from api.warmup import gather_warmup
 
-    # Phase 1: per-language units list (also pulls the units taxonomy, warmed by off).
-    await gather_warmup(lang, {"units._get_units_entries": _get_units_entries(lang)})
+    # Phase 1: per-language units list and the unit symbols (both pull the units taxonomy, warmed by off).
+    await gather_warmup(
+        lang,
+        {
+            "units._get_units_entries": _get_units_entries(lang),
+            "units._unit_symbols": _unit_symbols(),
+        },
+    )
     # Phase 2: name->id mapping (depends on phase 1; also warms the "xx" language).
     await gather_warmup(lang, {"units._unit_name_to_id": _unit_name_to_id(lang)})

@@ -258,6 +258,6 @@ async def test_compute_green_score_all_missing_seasonality_none(agribalyse_index
     assert result.global_ef_score is None
     assert result.seasonality_modifier is None
     assert result.numeric_score is None
-    # nothing is scorable -> no notes are gathered
-    assert result.notes is None
+    # nothing is scorable -> only the unscored-weight note, no seasonality note
+    assert note_ids(result.notes) == ["notes.unscored_weight_above_threshold"]
     assert result.ingredients_notes is None
