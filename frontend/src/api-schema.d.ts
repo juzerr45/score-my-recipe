@@ -81,6 +81,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/parse_ean_csv': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Parse Ean Csv
+		 * @description Import ingredients from product EAN codes.
+		 */
+		post: operations['parse_ean_csv_v1_parse_ean_csv_post'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/origins': {
 		parameters: {
 			query?: never;
@@ -1347,6 +1367,34 @@ export interface components {
 			detection: components['schemas']['CsvDetection'];
 		};
 		/**
+		 * RecipeParseEanCsvRequest
+		 * @description Request model for EAN-based CSV import.
+		 * @example {
+		 *       "lang": "en",
+		 *       "text": "3450970001137;2"
+		 *     }
+		 */
+		RecipeParseEanCsvRequest: {
+			/**
+			 * Lang
+			 * @description Language for the request (2 or 5 letter code)
+			 */
+			lang: string;
+			/**
+			 * Text
+			 * @description Semicolon-separated EAN, quantity and grams
+			 */
+			text: string;
+		};
+		/**
+		 * RecipeParseEanCsvResponse
+		 * @description Response model for EAN-based CSV import.
+		 */
+		RecipeParseEanCsvResponse: {
+			/** Ingredients */
+			ingredients: components['schemas']['RecipeIngredientInput'][];
+		};
+		/**
 		 * RecipeParseRequest
 		 * @description Request model for parse_text endpoint
 		 * @example {
@@ -1723,6 +1771,39 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['RecipeParseCsvResponse'];
+				};
+			};
+			/** @description Validation Error */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HTTPValidationError'];
+				};
+			};
+		};
+	};
+	parse_ean_csv_v1_parse_ean_csv_post: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RecipeParseEanCsvRequest'];
+			};
+		};
+		responses: {
+			/** @description Successful Response */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RecipeParseEanCsvResponse'];
 				};
 			};
 			/** @description Validation Error */

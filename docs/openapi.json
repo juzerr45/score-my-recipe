@@ -137,6 +137,49 @@
         "parameters": []
       }
     },
+    "/v1/parse_ean_csv": {
+      "post": {
+        "tags": [
+          "parse"
+        ],
+        "summary": "Parse Ean Csv",
+        "description": "Import ingredients from product EAN codes.",
+        "operationId": "parse_ean_csv_v1_parse_ean_csv_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeParseEanCsvRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeParseEanCsvResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": []
+      }
+    },
     "/v1/origins": {
       "get": {
         "tags": [
@@ -2456,6 +2499,50 @@
             ]
           }
         ]
+      },
+      "RecipeParseEanCsvRequest": {
+        "properties": {
+          "lang": {
+            "type": "string",
+            "title": "Lang",
+            "description": "Language for the request (2 or 5 letter code)"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Semicolon-separated EAN, quantity and grams"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lang",
+          "text"
+        ],
+        "title": "RecipeParseEanCsvRequest",
+        "description": "Request model for EAN-based CSV import.",
+        "examples": [
+          {
+            "lang": "en",
+            "text": "3450970001137;2"
+          }
+        ]
+      },
+      "RecipeParseEanCsvResponse": {
+        "properties": {
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientInput"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredients"
+        ],
+        "title": "RecipeParseEanCsvResponse",
+        "description": "Response model for EAN-based CSV import."
       },
       "RecipeParseRequest": {
         "properties": {
