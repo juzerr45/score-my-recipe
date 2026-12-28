@@ -262,6 +262,20 @@ async def get_ingredients_taxonomy() -> taxonomy.Taxonomy:
     )
     return ingredients_taxonomy
 
+async def get_product_by_barcode(barcode: str) -> dict | None:
+    """Fetch a product from Open Food Facts using its barcode."""
+    return await asyncio.to_thread(
+        off_api.product.get,
+        code=barcode,
+        fields=[
+            "code",
+            "product_name",
+            "product_name_en",
+            "ingredients_text",
+            "ingredients",
+            "brands",
+        ],
+    )
 
 @async_cache(maxsize=1)
 async def get_units_taxonomy() -> taxonomy.Taxonomy:

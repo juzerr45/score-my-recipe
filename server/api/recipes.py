@@ -7,6 +7,8 @@ origins/labels/countries/ingredients taxonomies.
 import datetime
 import logging
 import re
+import csv
+import uuid
 from typing import Optional
 
 import openfoodfacts.taxonomy as taxonomy
@@ -163,6 +165,112 @@ def _merge_labels(
         seen_labels.add(label_key)
         merged.append(item)
     return merged
+
+
+async def parse_ean_csv(text: str, lang: str) -> types.RecipeParseEanCsvResponse:
+    """Import recipe ingredients from EAN, product count and/or grams CSV."""
+    lang = two_letter_lang_code(lang)
+    rows = csv.reader(text.splitlines(), delimiter=";")
+
+    product_cache: dict[str, dict | None] = {}
+    ingredients: list[types.RecipeIngredientInput] = []
+
+    for row_number, row in enumerate(rows, start=1):
+        if not row or all(not cell.strip() for cell in row):
+            continue
+
+        if len(row) > 3:
+            raise exceptions.CsvParseError("csv.errors.invalid_format")
+
+        row = row + [""] * (3 - len(row))
+        ean, quantity_text, grams_text = [cell.strip() for cell in row]
+
+        if not ean.isdigit():
+            raise exceptions.CsvParseError("csv.errors.invalid_format")
+
+        if not quantity_text and not grams_text:
+            raise exceptions.CsvParseError("csv.errors.invalid_format")
+
+        try:
+            quantity = float(quantity_text) if quantity_text else None
+            grams = float(grams_text) if grams_text else None
+        except ValueError:
+            raise exceptions.CsvParseError("csv.errors.invalid_format")
+
+        if (quantity is not None and quantity <= 0) or (grams is not None and grams <= 0):
+            raise exceptions.CsvParseError("csv.errors.invalid_format")
+
+        if ean not in product_cache:
+            product_cache[ean] = await off.get_product_by_barcode(ean)
+
+        product = product_cache[ean]
+        if not product:
+            raise exceptions.CsvParseError("csv.errors.product_not_found")
+
+        if quantity is not None:
+            product_quantity = product.get("product_quantity")
+            product_unit = product.get("product_quantity_unit")
+
+            if product_quantity is None or product_unit != "g":
+                raise exceptions.CsvParseError("csv.errors.invalid_product_quantity")
+
+            total_grams = quantity * float(product_quantity)
+        else:
+            total_grams = grams
+
+        off_ingredients = product.get("ingredients") or []
+        if not off_ingredients:
+            raise exceptions.CsvParseError("csv.errors.no_product_ingredients")
+
+        ingredients_before = len(ingredients)
+
+        for item in off_ingredients:
+            ingredient_id = item.get("id")
+            if not ingredient_id:
+                continue
+
+            percentage = item.get("percent_estimate")
+            if percentage is None:
+                percentage = item.get("quantity_estimate")
+
+            if percentage is None:
+                continue
+
+            try:
+                percentage = float(percentage)
+            except (TypeError, ValueError):
+                continue
+
+            if percentage <= 0:
+                continue
+
+            off_item = types.OFFIngredient(
+                id=ingredient_id,
+                text=item.get("text") or ingredient_id,
+            )
+
+            converted_item = await off_ingredient_to_recipe_ingredient(off_item, lang)
+
+            ingredients.append(
+                types.RecipeIngredientInput(
+                    id=str(uuid.uuid4()),
+                    name=converted_item.name,
+                    weight=total_grams * percentage / 100,
+                    codified_ingredient=converted_item.codified_ingredient,
+                    labels=converted_item.labels,
+                    is_fresh_plant=converted_item.is_fresh_plant or False,
+                    is_in_season=converted_item.is_in_season or False,
+                    origin=converted_item.origins,
+                )
+            )
+
+        if len(ingredients) == ingredients_before:
+            raise exceptions.CsvParseError("csv.errors.no_product_ingredients")
+
+    if not ingredients:
+        raise exceptions.CsvParseError("csv.errors.no_ingredients_parsed")
+
+    return types.RecipeParseEanCsvResponse(ingredients=ingredients)
 
 
 async def parse_csv(text: str, lang: str) -> types.RecipeParseCsvResponse:

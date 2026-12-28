@@ -12,6 +12,10 @@
 			"no_quantity_column": "No column contains quantities. At least one numeric quantity column is required.",
 			"no_ingredient_column": "No column looks like an ingredient column.",
 			"no_valid_rows": "No usable ingredient rows were found after applying the detected columns.",
+			"invalid_format": "Invalid EAN CSV format. Use EAN;quantity or EAN;;grams.",
+			"product_not_found": "No product was found for the supplied EAN.",
+			"invalid_product_quantity": "The product does not have a valid quantity in grams.",
+			"no_product_ingredients": "No usable ingredients were found for this product.",
 			"no_ingredients_parsed": "The ingredient parser did not recognize any ingredient in the pasted data."
 		},
 		"warnings": {

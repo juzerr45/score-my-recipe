@@ -575,6 +575,26 @@ class RecipeParseCsvRequest(LangRequest):
     text: Annotated[str, Field(description="Pasted spreadsheet data")]
 
 
+class RecipeParseEanCsvRequest(LangRequest):
+    """Request model for EAN-based CSV import."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "lang": "en",
+                    "text": "3450970001137;2",
+                }
+            ]
+        }
+    )
+
+    text: Annotated[
+        str,
+        Field(description="Semicolon-separated EAN, quantity and grams"),
+    ]
+
+
 class OriginsResponse(CamelModel):
     """Response model for get_origins endpoint"""
 
@@ -909,6 +929,12 @@ class RecipeIngredientInput(CamelModel):
     origin: Annotated[
         Optional[TaxonomyItem], Field(description="Origin country/region, null if unspecified")
     ] = None
+
+
+class RecipeParseEanCsvResponse(CamelModel):
+    """Response model for EAN-based CSV import."""
+
+    ingredients: list[RecipeIngredientInput]
 
 
 def validate_unique_ingredient_ids(

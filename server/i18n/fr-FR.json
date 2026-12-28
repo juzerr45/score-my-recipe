@@ -12,6 +12,10 @@
 			"no_quantity_column": "Aucune colonne ne contient de quantités. Au moins une colonne de quantités numériques est nécessaire.",
 			"no_ingredient_column": "Aucune colonne ne ressemble à une colonne d'ingrédients.",
 			"no_valid_rows": "Aucune ligne d'ingrédient utilisable n'a été trouvée après application des colonnes détectées.",
+			"invalid_format": "Format CSV EAN invalide. Utilisez EAN;quantité ou EAN;;grammes.",
+			"product_not_found": "Aucun produit n'a été trouvé pour le code EAN fourni.",
+			"invalid_product_quantity": "Le produit ne possède pas de quantité valide en grammes.",
+			"no_product_ingredients": "Aucun ingrédient utilisable n'a été trouvé pour ce produit.",
 			"no_ingredients_parsed": "L'analyseur d'ingrédients n'a reconnu aucun ingrédient dans les données collées."
 		},
 		"warnings": {

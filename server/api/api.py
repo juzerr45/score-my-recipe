@@ -155,6 +155,21 @@ async def parse_csv(request: types.RecipeParseCsvRequest) -> types.RecipeParseCs
     return response
 
 
+@app.post("/v1/parse_ean_csv", tags=["parse"])
+@types.async_validate_model
+async def parse_ean_csv(
+    request: types.RecipeParseEanCsvRequest,
+) -> types.RecipeParseEanCsvResponse:
+    """Import ingredients from product EAN codes."""
+    try:
+        response = await recipes.parse_ean_csv(request.text, request.lang)
+    except exceptions.CsvParseError as exc:
+        _, message = i18n.translate(exc.message_id, exc.params, request.lang)
+        raise HTTPException(status_code=422, detail=message)
+    await api_i18n.translate_ingredients(response.ingredients, request.lang)
+    return response
+
+
 @app.get("/v1/origins", response_model_exclude_none=True, tags=["suggest"])
 @types.async_validate_model
 async def get_origins(
