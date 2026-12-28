@@ -216,6 +216,9 @@ async def parse_ean_csv(text: str, lang: str) -> types.RecipeParseEanCsvResponse
 
             total_grams = quantity * float(product_quantity)
         else:
+            if grams is None:
+                raise exceptions.CsvParseError("csv.errors.invalid_format")
+
             total_grams = grams
 
         off_ingredients = product.get("ingredients") or []
@@ -237,11 +240,11 @@ async def parse_ean_csv(text: str, lang: str) -> types.RecipeParseEanCsvResponse
                 continue
 
             try:
-                percentage = float(percentage)
+                percentage_value = float(str(percentage))
             except (TypeError, ValueError):
                 continue
 
-            if percentage <= 0:
+            if percentage_value <= 0:
                 continue
 
             off_item = types.OFFIngredient(
@@ -255,9 +258,9 @@ async def parse_ean_csv(text: str, lang: str) -> types.RecipeParseEanCsvResponse
                 types.RecipeIngredientInput(
                     id=str(uuid.uuid4()),
                     name=converted_item.name,
-                    weight=total_grams * percentage / 100,
+                    weight=total_grams * percentage_value / 100,
                     codified_ingredient=converted_item.codified_ingredient,
-                    labels=converted_item.labels,
+                    labels=converted_item.labels or [],
                     is_fresh_plant=converted_item.is_fresh_plant or False,
                     is_in_season=converted_item.is_in_season or False,
                     origin=converted_item.origins,

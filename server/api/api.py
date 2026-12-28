@@ -166,7 +166,6 @@ async def parse_ean_csv(
     except exceptions.CsvParseError as exc:
         _, message = i18n.translate(exc.message_id, exc.params, request.lang)
         raise HTTPException(status_code=422, detail=message)
-    await api_i18n.translate_ingredients(response.ingredients, request.lang)
     return response
 
 
